@@ -4,7 +4,15 @@
     "builder": "topeomot2-personal-site-builder[bot]",
     "reviewer": "topeomot2-personal-site-reviewer[bot]"
   },
-  "apps": [],
+  "apps": [
+    {
+      "name": "web",
+      "path": "apps/web",
+      "kind": "frontend",
+      "language": "ts",
+      "services": []
+    }
+  ],
   "services": [],
   "locked": {
     "hard": [
