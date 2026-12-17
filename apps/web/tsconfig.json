@@ -1,0 +1,14 @@
+{
+  "extends": "@tx-factory/config/tsconfig/base.json",
+  "compilerOptions": {
+    // Pages run at build time in Node and in the browser. Astro bundles
+    // them, so module resolution follows the bundler, not Node.
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": ["node", "astro/client"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "preserve"
+  },
+  "include": [".astro/types.d.ts", "src", "*.config.ts"],
+  "exclude": ["dist"]
+}
