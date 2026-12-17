@@ -106,6 +106,9 @@ const emailHref = `mailto:?subject=${encodedTitle}&body=${encodedURL}`;
         fallback.querySelector("input")?.select();
       }
     };
+    // One reset per button: a second copy restarts the confirmation instead
+    // of being cut short by the first copy's reset.
+    let reset: ReturnType<typeof setTimeout> | undefined;
     button.addEventListener("click", () => {
       const url = button.dataset["copyLink"] ?? "";
       let copying: Promise<void>;
@@ -118,7 +121,8 @@ const emailHref = `mailto:?subject=${encodedTitle}&body=${encodedURL}`;
       copying.then(
         () => {
           button.textContent = "Link copied";
-          setTimeout(() => {
+          clearTimeout(reset);
+          reset = setTimeout(() => {
             button.textContent = "Copy link";
           }, COPIED_FOR_MS);
         },
