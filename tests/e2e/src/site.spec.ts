@@ -417,6 +417,11 @@ test("SITE-6: every page links to the main sections", async ({ page }) => {
         pathOf(await link.getAttribute("href")),
         `${name} on ${path}`,
       ).toBe(href);
+      // Where the browser itself would go, so an empty href fails.
+      expect(
+        await link.evaluate((anchor: HTMLAnchorElement) => anchor.href),
+        `${name} resolved on ${path}`,
+      ).toBe(new URL(href, page.url()).href);
     }
   }
 });
@@ -495,6 +500,16 @@ test("SITE-10: an article page has share links", async ({ page }) => {
 
 test("SITE-10: a project page has share links", async ({ page }) => {
   await expectShareLinks(page, projectPath(TX_FACTORY), TX_FACTORY.title);
+});
+
+test("SITE-10: share links encode an article title with & and <", async ({
+  page,
+}) => {
+  await expectShareLinks(
+    page,
+    "/articles/research-and-development/",
+    "Research & Development <notes>",
+  );
 });
 test('SITE-11: "Copy link" copies the page\'s address', async ({
   page,
@@ -726,4 +741,11 @@ test('SITE-16: an unknown address shows a "not found" page', async ({
     .getByRole("link")
     .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
   expect(links.map(pathOf)).toContain("/");
+  // Where the browser itself would go, so an empty href fails.
+  const resolved = await main
+    .getByRole("link")
+    .evaluateAll((anchors: HTMLAnchorElement[]) =>
+      anchors.map((anchor) => anchor.href),
+    );
+  expect(resolved).toContain(new URL("/", page.url()).href);
 });
