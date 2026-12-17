@@ -1,0 +1,16 @@
+---
+// An article's own page (SITE-1). Only published articles get one.
+import type { GetStaticPaths } from "astro";
+import EntryPage from "../../components/EntryPage.astro";
+import { published, type Published } from "../../site/entries.ts";
+
+export const getStaticPaths = (async () =>
+  (await published("article")).map(({ entry, item }) => ({
+    params: { slug: entry.slug },
+    props: { entry, item },
+  }))) satisfies GetStaticPaths;
+
+const props: Published = Astro.props;
+---
+
+<EntryPage {...props} />

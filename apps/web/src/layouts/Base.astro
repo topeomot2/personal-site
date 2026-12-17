@@ -1,0 +1,139 @@
+---
+// Every page: the head, the header with the main sections (SITE-6), and
+// the page itself in `main`. Entry pages also describe themselves to link
+// previews (SITE-13).
+interface Props {
+  title: string;
+  /** For link previews: the summary, the full address and og:type. */
+  preview?: { description: string; url: string; type: "article" };
+}
+
+const { title, preview } = Astro.props;
+const sections = [
+  { name: "Home", href: "/" },
+  { name: "Articles", href: "/articles/" },
+  { name: "Projects", href: "/projects/" },
+];
+const current = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {
+      preview && (
+        <>
+          <meta name="description" content={preview.description} />
+          <link rel="canonical" href={preview.url} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={preview.description} />
+          <meta property="og:url" content={preview.url} />
+          <meta property="og:type" content={preview.type} />
+        </>
+      )
+    }
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <ul>
+          {
+            sections.map((section) => (
+              <li>
+                <a
+                  href={section.href}
+                  aria-current={current === section.href ? "page" : undefined}
+                >
+                  {section.name}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    --text: #1d1d1f;
+    --muted: #5f6368;
+    --accent: #0b57d0;
+    --background: #fdfcfa;
+    --rule: #e4e1dc;
+    font-family:
+      "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--background);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #ecebe8;
+      --muted: #a4a19b;
+      --accent: #8ab4f8;
+      --background: #161615;
+      --rule: #33322f;
+    }
+  }
+
+  body {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  header nav ul {
+    display: flex;
+    gap: 1.25rem;
+    padding: 0 0 1rem;
+    margin: 0 0 2.5rem;
+    list-style: none;
+    border-bottom: 1px solid var(--rule);
+    font-family: system-ui, sans-serif;
+  }
+
+  header a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  header a[aria-current="page"] {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.25;
+  }
+
+  time,
+  .muted {
+    color: var(--muted);
+    font-family: system-ui, sans-serif;
+    font-size: 0.9rem;
+  }
+
+  pre {
+    padding: 1rem;
+    overflow-x: auto;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+</style>
