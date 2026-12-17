@@ -1,0 +1,7 @@
+{
+  "extends": "@tx-factory/config/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom"]
+  },
+  "include": ["src", "*.config.ts"]
+}

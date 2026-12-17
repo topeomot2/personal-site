@@ -1,0 +1,31 @@
+{
+  "name": "@repo/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro build && astro preview --port 4321",
+    "typecheck": "astro check",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "test:mutation": "stryker run"
+  },
+  "dependencies": {
+    "@repo/contracts": "workspace:*",
+    "astro": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "catalog:",
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
+    "@tx-factory/config": "0.1.0-next.6",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "fast-check": "catalog:",
+    "globals": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
