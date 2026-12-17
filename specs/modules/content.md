@@ -1,0 +1,136 @@
+---
+id: CONTENT
+status: approved
+issue: 1
+contracts: [EntryFrontMatter, Entry]
+---
+
+# Content
+
+Where it lives: `apps/web/src/content/`
+
+## Purpose
+
+Reads the entry Markdown files, checks their front matter and gives the
+pages a list of entries. It does not render Markdown to HTML; the pages do.
+
+## Interface
+
+An entry is one Markdown file in the content folder. Its file name, less
+`.md`, is its **slug**. The file starts with front matter that matches
+`EntryFrontMatter`:
+
+```yaml
+---
+title: Hello world
+date: 2026-12-01
+type: article # article | project
+summary: One or two sentences shown in lists and link previews.
+tags: [typescript, testing] # optional
+draft: false # optional, false if left out
+---
+```
+
+| Export             | Kind     | Summary                                                                                  |
+| ------------------ | -------- | ---------------------------------------------------------------------------------------- |
+| `parseEntry`       | function | `(fileName, source) => Entry`: checks one file and returns the entry                     |
+| `loadEntries`      | function | `(dir) => Promise<Entry[]>`: parses every `.md` file in `dir`, drafts included           |
+| `publishedEntries` | function | `(entries, type?) => Entry[]`: drops drafts, keeps one type if given, sorts newest first |
+| `ContentError`     | class    | the error thrown for a bad file; its message names the file and the field                |
+
+| Situation                                                  | Result                             |
+| ---------------------------------------------------------- | ---------------------------------- |
+| front matter missing, or a field missing or invalid        | `ContentError` naming file + field |
+| a field not in `EntryFrontMatter`                          | `ContentError` naming that field   |
+| file name not lowercase letters, digits and single hyphens | `ContentError` naming the file     |
+| two files with the same slug                               | `ContentError` naming both         |
+| a file not ending in `.md`                                 | ignored                            |
+
+A `ContentError` fails the site build, so a bad file never ships.
+
+Configuration:
+
+- `CONTENT_DIR`: the folder of entry files. Default `content/` at the repo
+  root. The E2E tests point it at their fixtures.
+- `SITE_URL`: the site's public address, used for full links (share
+  links, canonical links, RSS, sitemap). Required for a build.
+
+## Examples
+
+### CONTENT-1: A valid file becomes an entry
+
+- **Input:** `hello-world.md` with the front matter above and body
+  `"# Hi\n"`
+- **Expected:** an `Entry` with slug `hello-world`, those fields, date
+  2026-12-01, tags `["typescript", "testing"]`, `draft: false` and body
+  `"# Hi\n"`
+
+### CONTENT-2: Optional fields take their defaults
+
+- **Input:** a file with only `title`, `date`, `type` and `summary`
+- **Expected:** `tags: []` and `draft: false`
+
+### CONTENT-3: A missing required field is rejected
+
+- **Input:** `no-title.md` with no `title`
+- **Expected:** `ContentError` whose message contains `no-title.md` and
+  `title`; the same for each of `date`, `type` and `summary`
+
+### CONTENT-4: An unknown type is rejected
+
+- **Input:** front matter with `type: note`
+- **Expected:** `ContentError` naming `type`
+
+### CONTENT-5: A bad date is rejected
+
+- **Input:** `date: 2026-13-40`
+- **Expected:** `ContentError` naming `date`
+
+### CONTENT-6: An unknown field is rejected
+
+- **Input:** front matter with `subtitle: x`
+- **Expected:** `ContentError` naming `subtitle`, so a typo such as
+  `drafts: true` is caught instead of publishing a draft
+
+### CONTENT-7: A bad file name is rejected
+
+- **Input:** `Hello World.md`, `hello--world.md`, `-hello.md`
+- **Expected:** `ContentError` naming the file, for each
+
+### CONTENT-8: Duplicate slugs are rejected
+
+- **Input:** `loadEntries` on a folder with `a/hello.md` and `b/hello.md`
+- **Expected:** `ContentError` naming both paths
+
+### CONTENT-9: Only Markdown files are read
+
+- **Input:** `loadEntries` on a folder with `hello.md` and `notes.txt`
+- **Expected:** one entry, `hello`
+
+### CONTENT-10: Published entries of one type
+
+- **Input:** `publishedEntries` with two articles (one a draft) and one
+  project, type `article`
+- **Expected:** only the published article
+
+## Invariants
+
+### CONTENT-11: Published entries hold no drafts
+
+For every list of entries and any type, `publishedEntries` returns no
+entry with `draft: true`, and returns every entry with `draft: false` (of
+that type, if given).
+
+### CONTENT-12: Published entries are newest first
+
+For every list of entries, each entry `publishedEntries` returns has a
+date no later than the one before it; entries with the same date are in
+title order.
+
+## Safeguards
+
+- None.
+
+## Open questions
+
+- None.
