@@ -236,11 +236,11 @@ importers:
   .:
     devDependencies:
       '@tx-factory/checks':
-        specifier: 0.1.0-next.6
-        version: 0.1.0-next.6
+        specifier: 0.1.0-next.7
+        version: 0.1.0-next.7
       '@tx-factory/config':
-        specifier: 0.1.0-next.6
-        version: 0.1.0-next.6(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
+        specifier: 0.1.0-next.7
+        version: 0.1.0-next.7(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       lefthook:
         specifier: 'catalog:'
         version: 2.2.2
@@ -273,8 +273,8 @@ importers:
         specifier: 'catalog:'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.11)(typescript@6.0.3))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       '@tx-factory/config':
-        specifier: 0.1.0-next.6
-        version: 0.1.0-next.6(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
+        specifier: 0.1.0-next.7
+        version: 0.1.0-next.7(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -307,8 +307,8 @@ importers:
         specifier: 'catalog:'
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.11)(typescript@6.0.3))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       '@tx-factory/config':
-        specifier: 0.1.0-next.6
-        version: 0.1.0-next.6(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
+        specifier: 0.1.0-next.7
+        version: 0.1.0-next.7(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -337,8 +337,8 @@ importers:
         specifier: workspace:*
         version: link:../../apps/web
       '@tx-factory/config':
-        specifier: 0.1.0-next.6
-        version: 0.1.0-next.6(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
+        specifier: 0.1.0-next.7
+        version: 0.1.0-next.7(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -1512,13 +1512,13 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@tx-factory/checks@0.1.0-next.6':
-    resolution: {integrity: sha512-7YoYpsuawjsfGXaICobxQSt8sgkHgWAh5CwxXoYESVw1uQPFPgTB6/gPbwOdsRuVzjSnFPm/pcb7xqPhu6VRJg==}
+  '@tx-factory/checks@0.1.0-next.7':
+    resolution: {integrity: sha512-9gufugY62d2wwQv24D2u9/pLS92J7YIgcaKcZEKhuf9phkgvHRjRZpwV1N0qi5Hu8ohsoNce4oiu84MACbPl7g==}
     engines: {node: ^22.22.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
 
-  '@tx-factory/config@0.1.0-next.6':
-    resolution: {integrity: sha512-zd7KZJsX3wlexh29Dec04J8N2N0IvLkpZV+/CShmih/2vY9M4TMja8BiW8gwHXEtU5ibiJa6rsybpPwYRgx4sQ==}
+  '@tx-factory/config@0.1.0-next.7':
+    resolution: {integrity: sha512-tReZUtwu8RjPNByQ1wgxEEnuSYM9CWBMt6nhApFe+73FCg5PY9V/SMPRupLpyfXEMPxq/rmsxZV+v5RVokG1lA==}
     engines: {node: ^22.22.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
       eslint: ^10.0.0
@@ -4499,9 +4499,9 @@ snapshots:
   '@turbo/windows-arm64@2.11.13':
     optional: true
 
-  '@tx-factory/checks@0.1.0-next.6': {}
+  '@tx-factory/checks@0.1.0-next.7': {}
 
-  '@tx-factory/config@0.1.0-next.6(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))':
+  '@tx-factory/config@0.1.0-next.7(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))':
     dependencies:
       '@eslint/js': 10.0.1(eslint@10.15.0)
       '@vitest/eslint-plugin': 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.4(@types/node@26.6.11)(yaml@2.9.1)))

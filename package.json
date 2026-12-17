@@ -45,8 +45,8 @@
   },
   "prettier": "@tx-factory/config/prettier",
   "devDependencies": {
-    "@tx-factory/checks": "0.1.0-next.6",
-    "@tx-factory/config": "0.1.0-next.6",
+    "@tx-factory/checks": "0.1.0-next.7",
+    "@tx-factory/config": "0.1.0-next.7",
     "lefthook": "catalog:",
     "prettier": "catalog:",
     "turbo": "catalog:"
