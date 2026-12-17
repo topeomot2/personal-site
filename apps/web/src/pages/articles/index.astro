@@ -1,0 +1,13 @@
+---
+// Every published article, newest first (SITE-3).
+import EntryList from "../../components/EntryList.astro";
+import Base from "../../layouts/Base.astro";
+import { published } from "../../site/entries.ts";
+
+const articles = await published("article");
+---
+
+<Base title="Articles">
+  <h1>Articles</h1>
+  <EntryList entries={articles.map(({ entry }) => entry)} />
+</Base>

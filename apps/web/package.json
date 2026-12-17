@@ -7,13 +7,14 @@
     "dev": "astro dev",
     "start": "astro build && astro preview --port 4321",
     "typecheck": "astro check",
-    "lint": "eslint .",
+    "lint": "astro sync && eslint .",
     "test": "vitest run --passWithNoTests",
     "test:mutation": "stryker run"
   },
   "dependencies": {
     "@repo/contracts": "workspace:*",
     "astro": "catalog:",
+    "yaml": "2.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {
