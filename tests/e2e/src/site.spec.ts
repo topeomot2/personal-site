@@ -1,64 +1,703 @@
 import { test } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 // E2E tests for specs/product/site.md, against the site built from the
 // fixture entries in src/fixtures/content/ with SITE_URL
 // https://example.com (playwright.config.ts). SITE-1 is the tracer
 // bullet: the one happy path implementation makes work first.
 
-test.fixme("SITE-1: an article has its own page", () => {
-  // todo: implementation fills this in
+/** The site address the fixtures are built with (playwright.config.ts). */
+const SITE_URL = "https://example.com";
+
+/** A published fixture entry in src/fixtures/content/. */
+interface FixtureEntry {
+  slug: string;
+  title: string;
+  /** The date in the front matter. */
+  date: string;
+  /** The same date, written as SITE-1 shows it. */
+  shownDate: string;
+  summary: string;
+}
+
+const HELLO_WORLD: FixtureEntry = {
+  slug: "hello-world",
+  title: "Hello world",
+  date: "2026-12-01",
+  shownDate: "1 December 2026",
+  summary: "The first article, saying hello.",
+};
+const TYPED_CODE_BLOCKS: FixtureEntry = {
+  slug: "typed-code-blocks",
+  title: "Typed code blocks",
+  date: "2026-11-24",
+  shownDate: "24 November 2026",
+  summary: "An article with a highlighted code sample.",
+};
+const PLAIN_NOTES: FixtureEntry = {
+  slug: "plain-notes",
+  title: "Plain notes",
+  date: "2026-11-17",
+  shownDate: "17 November 2026",
+  summary: "An article with no tags at all.",
+};
+const TX_FACTORY: FixtureEntry = {
+  slug: "tx-factory",
+  title: "tx-factory: specs & tests",
+  date: "2026-12-05",
+  shownDate: "5 December 2026",
+  summary: "A factory that turns approved specs into tested code.",
+};
+
+/** Every published fixture article, newest first. */
+const ARTICLES: readonly FixtureEntry[] = [
+  HELLO_WORLD,
+  TYPED_CODE_BLOCKS,
+  PLAIN_NOTES,
+  {
+    slug: "testing-in-small-steps",
+    title: "Testing in small steps",
+    date: "2026-11-10",
+    shownDate: "10 November 2026",
+    summary: "Why small steps make tests easier.",
+  },
+  {
+    slug: "reading-specs-closely",
+    title: "Reading specs closely",
+    date: "2026-11-03",
+    shownDate: "3 November 2026",
+    summary: "How to read a spec before writing code.",
+  },
+  {
+    slug: "writing-for-one-reader",
+    title: "Writing for one reader",
+    date: "2026-10-27",
+    shownDate: "27 October 2026",
+    summary: "Picture one reader when you write.",
+  },
+  {
+    slug: "old-habits",
+    title: "Old habits",
+    date: "2026-10-20",
+    shownDate: "20 October 2026",
+    summary: "The oldest published article.",
+  },
+];
+
+/** Every published fixture project, newest first. */
+const PROJECTS: readonly FixtureEntry[] = [
+  TX_FACTORY,
+  {
+    slug: "site-builder",
+    title: "Site builder",
+    date: "2026-11-28",
+    shownDate: "28 November 2026",
+    summary: "A small static site builder.",
+  },
+  {
+    slug: "cli-notes",
+    title: "CLI notes",
+    date: "2026-11-21",
+    shownDate: "21 November 2026",
+    summary: "A command line tool for quick notes.",
+  },
+  {
+    slug: "data-pipeline",
+    title: "Data pipeline",
+    date: "2026-11-14",
+    shownDate: "14 November 2026",
+    summary: "Moves data from one place to another.",
+  },
+  {
+    slug: "garden-planner",
+    title: "Garden planner",
+    date: "2026-11-07",
+    shownDate: "7 November 2026",
+    summary: "Plans what to plant and when.",
+  },
+  {
+    slug: "recipe-box",
+    title: "Recipe box",
+    date: "2026-10-31",
+    shownDate: "31 October 2026",
+    summary: "Keeps family recipes in one place.",
+  },
+  {
+    slug: "old-prototype",
+    title: "Old prototype",
+    date: "2026-10-24",
+    shownDate: "24 October 2026",
+    summary: "The oldest published project.",
+  },
+];
+
+/**
+ * The draft fixtures. They are newer than every published entry, so a
+ * leak would put them first in every list.
+ */
+const DRAFTS = [
+  {
+    slug: "unfinished-article",
+    path: "/articles/unfinished-article/",
+    title: "Unfinished article draft",
+  },
+  {
+    slug: "unfinished-project",
+    path: "/projects/unfinished-project/",
+    title: "Unfinished project draft",
+  },
+];
+
+/** The code block in typed-code-blocks.md. */
+const TYPED_CODE = [
+  'const greeting: string = "hello";',
+  "export function greet(): string {",
+  "  return greeting;",
+  "}",
+].join("\n");
+
+const articlePath = (entry: FixtureEntry): string => `/articles/${entry.slug}/`;
+const projectPath = (entry: FixtureEntry): string => `/projects/${entry.slug}/`;
+const fullAddress = (path: string): string => `${SITE_URL}${path}`;
+
+/** The path a link points to, whether its href is relative or full. */
+const pathOf = (href: string | null): string =>
+  new URL(href ?? "", SITE_URL).pathname;
+
+/**
+ * The paths of the links in `main` to entry pages of one kind, in page
+ * order. A second link to the same page right after the first (a title
+ * and a "read more", say) counts once.
+ */
+const entryLinkPaths = async (
+  page: Page,
+  kind: "articles" | "projects",
+): Promise<string[]> => {
+  const hrefs = await page
+    .getByRole("main")
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const entryPage = new RegExp(`^/${kind}/[^/]+/$`);
+  return hrefs
+    .map(pathOf)
+    .filter((path) => entryPage.test(path))
+    .filter((path, index, paths) => paths[index - 1] !== path);
+};
+
+/** Checks an entry page shows its title, date and rendered body. */
+const expectEntryPage = async (
+  page: Page,
+  path: string,
+  entry: FixtureEntry,
+  body: { heading: string; paragraph: string },
+): Promise<void> => {
+  const response = await page.goto(path);
+
+  expect(response?.status()).toBe(200);
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: entry.title }),
+  ).toBeVisible();
+  await expect(main.getByText(entry.shownDate).first()).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: body.heading, exact: true }),
+  ).toBeVisible();
+  await expect(
+    main.locator("p").filter({ hasText: body.paragraph }),
+  ).toBeVisible();
+};
+
+/** Checks a list page shows exactly `entries`, newest first, and no `others`. */
+const expectListPage = async (
+  page: Page,
+  kind: "articles" | "projects",
+  entries: readonly FixtureEntry[],
+  others: readonly FixtureEntry[],
+): Promise<void> => {
+  const pathFor = kind === "articles" ? articlePath : projectPath;
+  const otherKind = kind === "articles" ? "projects" : "articles";
+
+  const response = await page.goto(`/${kind}/`);
+
+  expect(response?.status()).toBe(200);
+  expect(await entryLinkPaths(page, kind)).toEqual(entries.map(pathFor));
+  const main = page.getByRole("main");
+  for (const entry of entries) {
+    const link = main.getByRole("link", { name: entry.title }).first();
+    await expect(link).toBeVisible();
+    expect(pathOf(await link.getAttribute("href"))).toBe(pathFor(entry));
+    await expect(main.getByText(entry.shownDate).first()).toBeVisible();
+    await expect(main.getByText(entry.summary).first()).toBeVisible();
+  }
+  expect(await entryLinkPaths(page, otherKind)).toEqual([]);
+  for (const other of others) {
+    await expect(main.getByText(other.title)).toHaveCount(0);
+  }
+};
+
+/** The share services of SITE-10, in order, and their share address. */
+const SHARE_SERVICES = [
+  {
+    name: "LinkedIn",
+    address: "https://www.linkedin.com/sharing/share-offsite/",
+  },
+  { name: "X", address: "https://x.com/intent/post" },
+  { name: "Bluesky", address: "https://bsky.app/intent/compose" },
+  { name: "Hacker News", address: "https://news.ycombinator.com/submitlink" },
+  { name: "Reddit", address: "https://www.reddit.com/submit" },
+  { name: "Email", address: "mailto:" },
+] as const;
+
+type ShareServiceName = (typeof SHARE_SERVICES)[number]["name"];
+
+interface ShareLink {
+  service: ShareServiceName;
+  url: URL;
+  target: string | null;
+}
+
+/** The address a share link points to, less its query. */
+const addressOf = (url: URL): string =>
+  url.protocol === "mailto:" ? "mailto:" : `${url.origin}${url.pathname}`;
+
+/** The links on the page to a share service, in page order. */
+const shareLinks = async (page: Page): Promise<ShareLink[]> => {
+  const anchors = await page.locator("a[href]").evaluateAll((links) =>
+    links.map((link) => ({
+      href: link.getAttribute("href") ?? "",
+      target: link.getAttribute("target"),
+    })),
+  );
+  return anchors.flatMap(({ href, target }) => {
+    if (!URL.canParse(href)) return [];
+    const url = new URL(href);
+    const service = SHARE_SERVICES.find(
+      ({ address }) => address === addressOf(url),
+    );
+    return service === undefined
+      ? []
+      : [{ service: service.name, url, target }];
+  });
+};
+
+/** Checks the share links of SITE-10 on one entry page. */
+const expectShareLinks = async (
+  page: Page,
+  path: string,
+  title: string,
+): Promise<void> => {
+  const url = fullAddress(path);
+  await page.goto(path);
+  await expect(
+    page.getByRole("heading", { level: 1, name: title }),
+  ).toBeVisible();
+
+  const links = await shareLinks(page);
+
+  expect(links.map((link) => link.service)).toEqual(
+    SHARE_SERVICES.map((service) => service.name),
+  );
+  const query = (service: ShareServiceName): Record<string, string> =>
+    Object.fromEntries(
+      links.find((link) => link.service === service)?.url.searchParams ?? [],
+    );
+  expect(query("LinkedIn")).toEqual({ url });
+  expect(query("X")).toEqual({ url, text: title });
+  expect(query("Bluesky")).toEqual({ text: `${title} ${url}` });
+  expect(query("Hacker News")).toEqual({ u: url, t: title });
+  expect(query("Reddit")).toEqual({ url, title });
+  expect(query("Email")).toEqual({ subject: title, body: url });
+  for (const link of links) {
+    const newTab = link.service !== "Email";
+    expect(link.target === "_blank", `${link.service} opens a new tab`).toBe(
+      newTab,
+    );
+  }
+};
+
+/** Gets a page that must exist and returns its text. */
+const textOf = async (
+  request: APIRequestContext,
+  path: string,
+): Promise<string> => {
+  const response = await request.get(path);
+  expect(response.status(), path).toBe(200);
+  return response.text();
+};
+
+test("SITE-1: an article has its own page", async ({ page }) => {
+  const path = articlePath(HELLO_WORLD);
+
+  await expectEntryPage(page, path, HELLO_WORLD, {
+    heading: "A first heading",
+    paragraph: "This is the first paragraph.",
+  });
 });
-test.fixme("SITE-2: a project has its own page", () => {
-  // todo: implementation fills this in
+
+test("SITE-2: a project has its own page", async ({ page }) => {
+  const path = projectPath(TX_FACTORY);
+
+  await expectEntryPage(page, path, TX_FACTORY, {
+    heading: "How it works",
+    paragraph: "Specs first, then tests, then code.",
+  });
 });
-test.fixme("SITE-3: the articles page lists published articles, newest first", () => {
-  // todo: implementation fills this in
+
+test("SITE-3: the articles page lists published articles, newest first", async ({
+  page,
+}) => {
+  await expectListPage(page, "articles", ARTICLES, PROJECTS);
 });
-test.fixme("SITE-4: the projects page lists published projects, newest first", () => {
-  // todo: implementation fills this in
+
+test("SITE-4: the projects page lists published projects, newest first", async ({
+  page,
+}) => {
+  await expectListPage(page, "projects", PROJECTS, ARTICLES);
 });
-test.fixme("SITE-5: the home page shows the latest of each", () => {
-  // todo: implementation fills this in
+
+test("SITE-5: the home page shows the latest of each", async ({ page }) => {
+  const newestArticles = ARTICLES.slice(0, 5).map(articlePath);
+  const newestProjects = PROJECTS.slice(0, 5).map(projectPath);
+
+  const response = await page.goto("/");
+
+  expect(response?.status()).toBe(200);
+  expect((await entryLinkPaths(page, "articles")).toSorted()).toEqual(
+    newestArticles.toSorted(),
+  );
+  expect((await entryLinkPaths(page, "projects")).toSorted()).toEqual(
+    newestProjects.toSorted(),
+  );
+  const mainLinks = await page
+    .getByRole("main")
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const mainPaths = mainLinks.map(pathOf);
+  expect(mainPaths).toContain("/articles/");
+  expect(mainPaths).toContain("/projects/");
 });
-test.fixme("SITE-6: every page links to the main sections", () => {
-  // todo: implementation fills this in
+
+test("SITE-6: every page links to the main sections", async ({ page }) => {
+  const paths = [
+    "/",
+    "/articles/",
+    "/projects/",
+    articlePath(HELLO_WORLD),
+    projectPath(TX_FACTORY),
+    "/articles/nope/",
+  ];
+
+  for (const path of paths) {
+    await page.goto(path);
+
+    const header = page.getByRole("banner");
+    for (const [name, href] of [
+      ["Home", "/"],
+      ["Articles", "/articles/"],
+      ["Projects", "/projects/"],
+    ] as const) {
+      const link = header.getByRole("link", { name, exact: true });
+      await expect(link, `${name} link on ${path}`).toBeVisible();
+      expect(
+        pathOf(await link.getAttribute("href")),
+        `${name} on ${path}`,
+      ).toBe(href);
+    }
+  }
 });
-test.fixme("SITE-7: drafts never appear", () => {
-  // todo: implementation fills this in
+
+test("SITE-7: drafts never appear", async ({ request }) => {
+  const listings = [
+    "/",
+    "/articles/",
+    "/projects/",
+    "/rss.xml",
+    "/sitemap.xml",
+  ];
+
+  for (const draft of DRAFTS) {
+    const response = await request.get(draft.path);
+    expect(response.status(), draft.path).toBe(404);
+  }
+  for (const path of listings) {
+    const text = await textOf(request, path);
+    for (const draft of DRAFTS) {
+      expect(text, `${draft.title} on ${path}`).not.toContain(draft.title);
+      expect(text, `${draft.slug} on ${path}`).not.toContain(draft.slug);
+    }
+  }
 });
-test.fixme("SITE-8: tags are shown on an entry page", () => {
-  // todo: implementation fills this in
+
+test("SITE-8: tags are shown on an entry page", async ({ page }) => {
+  await page.goto(articlePath(HELLO_WORLD));
+
+  const tags = page.getByRole("list", { name: "Tags" });
+
+  await expect(tags.getByRole("listitem")).toHaveText([
+    "typescript",
+    "testing",
+  ]);
 });
-test.fixme("SITE-8: an entry with no tags shows no tag list", () => {
-  // todo: implementation fills this in
+
+test("SITE-8: an entry with no tags shows no tag list", async ({ page }) => {
+  await page.goto(articlePath(PLAIN_NOTES));
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: PLAIN_NOTES.title }),
+  ).toBeVisible();
+
+  await expect(page.getByRole("list", { name: "Tags" })).toHaveCount(0);
 });
-test.fixme("SITE-9: code blocks are highlighted", () => {
-  // todo: implementation fills this in
+
+test("SITE-9: code blocks are highlighted", async ({ page }) => {
+  await page.goto(articlePath(TYPED_CODE_BLOCKS));
+
+  const pre = page.getByRole("main").locator("pre");
+
+  await expect(pre).toHaveCount(1);
+  const code = await pre.evaluate((block) => block.textContent);
+  expect(code.replace(/\n$/, "")).toBe(TYPED_CODE);
+  const colours = await pre.evaluate((block) => {
+    const tokens = [...block.querySelectorAll("*")].filter(
+      (element) => element.children.length === 0,
+    );
+    const colourOf = (text: string): string | null => {
+      const token = tokens.find((element) =>
+        element.textContent.includes(text),
+      );
+      return token === undefined ? null : getComputedStyle(token).color;
+    };
+    return { keyword: colourOf("const"), text: colourOf("hello") };
+  });
+  expect(colours.keyword).not.toBeNull();
+  expect(colours.text).not.toBeNull();
+  expect(colours.keyword).not.toBe(colours.text);
 });
-test.fixme("SITE-10: an article page has share links", () => {
-  // todo: implementation fills this in
+
+test("SITE-10: an article page has share links", async ({ page }) => {
+  await expectShareLinks(page, articlePath(HELLO_WORLD), HELLO_WORLD.title);
 });
-test.fixme("SITE-10: a project page has share links", () => {
-  // todo: implementation fills this in
+
+test("SITE-10: a project page has share links", async ({ page }) => {
+  await expectShareLinks(page, projectPath(TX_FACTORY), TX_FACTORY.title);
 });
-test.fixme('SITE-11: "Copy link" copies the page\'s address', () => {
-  // todo: implementation fills this in
+test('SITE-11: "Copy link" copies the page\'s address', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const path = articlePath(HELLO_WORLD);
+  await page.goto(path);
+
+  await page.getByRole("button", { name: "Copy link", exact: true }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Link copied", exact: true }),
+  ).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toBe(fullAddress(path));
 });
-test.fixme('SITE-12: "Share" uses the device\'s share menu where there is one', () => {
-  // todo: implementation fills this in
+
+test('SITE-12: "Share" uses the device\'s share menu where there is one', async ({
+  page,
+}) => {
+  // A browser with the Web Share API: the share menu is replaced by one
+  // that writes what it was given onto the page, where the test reads it.
+  await page.addInitScript(() => {
+    const share = (data?: ShareData): Promise<void> => {
+      document.documentElement.dataset["shared"] = JSON.stringify(data ?? {});
+      return Promise.resolve();
+    };
+    Object.defineProperty(Navigator.prototype, "share", {
+      configurable: true,
+      writable: true,
+      value: share,
+    });
+    Object.defineProperty(Navigator.prototype, "canShare", {
+      configurable: true,
+      writable: true,
+      value: () => true,
+    });
+  });
+  const path = articlePath(HELLO_WORLD);
+  await page.goto(path);
+
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-shared");
+  const shared: unknown = JSON.parse(
+    (await page.locator("html").getAttribute("data-shared")) ?? "{}",
+  );
+  expect(shared).toEqual(
+    expect.objectContaining({
+      title: expect.stringContaining(HELLO_WORLD.title),
+      url: fullAddress(path),
+    }),
+  );
 });
-test.fixme('SITE-12: "Share" is not shown in a browser without the Web Share API', () => {
-  // todo: implementation fills this in
+
+test('SITE-12: "Share" is not shown in a browser without the Web Share API', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(Navigator.prototype, "share");
+    Reflect.deleteProperty(Navigator.prototype, "canShare");
+  });
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await expect(
+    page.getByRole("button", { name: "Copy link", exact: true }),
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("button", { name: "Share", exact: true }),
+  ).toBeHidden();
 });
-test.fixme("SITE-13: entry pages describe themselves to link previews", () => {
-  // todo: implementation fills this in
+
+test("SITE-13: entry pages describe themselves to link previews", async ({
+  page,
+}) => {
+  for (const [path, entry] of [
+    [articlePath(HELLO_WORLD), HELLO_WORLD],
+    [projectPath(TX_FACTORY), TX_FACTORY],
+  ] as const) {
+    const url = fullAddress(path);
+
+    await page.goto(path);
+
+    const head = page.locator("head");
+    expect(await page.title(), path).toContain(entry.title);
+    await expect(head.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      entry.summary,
+    );
+    await expect(head.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      url,
+    );
+    const ogTitle = await head
+      .locator('meta[property="og:title"]')
+      .getAttribute("content");
+    expect(ogTitle, `og:title on ${path}`).toContain(entry.title);
+    await expect(
+      head.locator('meta[property="og:description"]'),
+    ).toHaveAttribute("content", entry.summary);
+    await expect(head.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      url,
+    );
+    await expect(head.locator('meta[property="og:type"]')).toHaveAttribute(
+      "content",
+      "article",
+    );
+  }
 });
-test.fixme("SITE-14: an RSS feed lists published articles", () => {
-  // todo: implementation fills this in
+
+test("SITE-14: an RSS feed lists published articles", async ({
+  page,
+  request,
+}) => {
+  const xml = await textOf(request, "/rss.xml");
+
+  const feed = await page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, "application/xml");
+    const root = doc.documentElement;
+    const child = (parent: Element | null, name: string): Element | null =>
+      [...(parent?.children ?? [])].find((el) => el.nodeName === name) ?? null;
+    const text = (parent: Element | null, name: string): string | null =>
+      child(parent, name)?.textContent.trim() ?? null;
+    const channel = child(root, "channel");
+    return {
+      wellFormed: doc.getElementsByTagName("parsererror").length === 0,
+      root: root.nodeName,
+      version: root.getAttribute("version"),
+      channel: {
+        title: text(channel, "title"),
+        link: text(channel, "link"),
+        description: text(channel, "description"),
+      },
+      items: [...(channel?.children ?? [])]
+        .filter((el) => el.nodeName === "item")
+        .map((item) => ({
+          title: text(item, "title"),
+          link: text(item, "link"),
+          pubDate: text(item, "pubDate"),
+          description: text(item, "description"),
+        })),
+    };
+  }, xml);
+
+  expect(feed.wellFormed).toBe(true);
+  expect(feed.root).toBe("rss");
+  expect(feed.version).toBe("2.0");
+  expect(feed.channel.title).toBeTruthy();
+  expect(feed.channel.link).toBeTruthy();
+  expect(feed.channel.description).toBeTruthy();
+  expect(
+    feed.items.map(({ title, link, description }) => ({
+      title,
+      link,
+      description,
+    })),
+  ).toEqual(
+    ARTICLES.map((article) => ({
+      title: article.title,
+      link: fullAddress(articlePath(article)),
+      description: article.summary,
+    })),
+  );
+  // RFC 822 dates, as RSS 2.0 asks, on the article's own day.
+  const rfc822 =
+    /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}(:\d{2})? (GMT|UT|Z|[+-]\d{4})$/;
+  feed.items.forEach((item, index) => {
+    expect(item.pubDate, `pubDate of item ${String(index)}`).toMatch(rfc822);
+    expect(
+      new Date(item.pubDate ?? "").toISOString().slice(0, 10),
+      `pubDate of item ${String(index)}`,
+    ).toBe(ARTICLES[index]?.date);
+  });
 });
-test.fixme("SITE-15: a sitemap lists every published page", () => {
-  // todo: implementation fills this in
+
+test("SITE-15: a sitemap lists every published page", async ({
+  page,
+  request,
+}) => {
+  const expected = [
+    "/",
+    "/articles/",
+    "/projects/",
+    ...ARTICLES.map(articlePath),
+    ...PROJECTS.map(projectPath),
+  ].map(fullAddress);
+
+  const xml = await textOf(request, "/sitemap.xml");
+
+  const sitemap = await page.evaluate((source) => {
+    const doc = new DOMParser().parseFromString(source, "application/xml");
+    return {
+      wellFormed: doc.getElementsByTagName("parsererror").length === 0,
+      root: doc.documentElement.localName,
+      locations: [...doc.getElementsByTagNameNS("*", "loc")].map((loc) =>
+        loc.textContent.trim(),
+      ),
+    };
+  }, xml);
+
+  expect(sitemap.wellFormed).toBe(true);
+  expect(sitemap.root).toBe("urlset");
+  expect(sitemap.locations.toSorted()).toEqual(expected.toSorted());
 });
-test.fixme('SITE-16: an unknown address shows a "not found" page', () => {
-  // todo: implementation fills this in
+
+test('SITE-16: an unknown address shows a "not found" page', async ({
+  page,
+}) => {
+  const response = await page.goto("/articles/nope/");
+
+  expect(response?.status()).toBe(404);
+  const main = page.getByRole("main");
+  await expect(main.getByText(/not found/i).first()).toBeVisible();
+  const links = await main
+    .getByRole("link")
+    .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
+  expect(links.map(pathOf)).toContain("/");
 });
