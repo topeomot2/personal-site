@@ -1,17 +1,23 @@
 ---
-// A placeholder until the site spec (issue 1) is built.
+// The home page: the five newest articles and projects (SITE-5).
+import EntryList from "../components/EntryList.astro";
+import Base from "../layouts/Base.astro";
+import { published } from "../site/entries.ts";
+
+const LATEST = 5;
+const articles = (await published("article")).slice(0, LATEST);
+const projects = (await published("project")).slice(0, LATEST);
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Coming soon</title>
-  </head>
-  <body>
-    <main>
-      <h1>Coming soon</h1>
-    </main>
-  </body>
-</html>
+<Base title="Home">
+  <section aria-labelledby="latest-articles">
+    <h2 id="latest-articles">Latest articles</h2>
+    <EntryList entries={articles.map(({ entry }) => entry)} />
+    <p><a href="/articles/">All articles</a></p>
+  </section>
+  <section aria-labelledby="latest-projects">
+    <h2 id="latest-projects">Latest projects</h2>
+    <EntryList entries={projects.map(({ entry }) => entry)} />
+    <p><a href="/projects/">All projects</a></p>
+  </section>
+</Base>
