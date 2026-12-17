@@ -82,6 +82,14 @@ const ARTICLES: readonly FixtureEntry[] = [
     shownDate: "20 October 2026",
     summary: "The oldest published article.",
   },
+  // Characters XML must escape, so a feed that skips escaping breaks.
+  {
+    slug: "research-and-development",
+    title: "Research & Development <notes>",
+    date: "2026-10-13",
+    shownDate: "13 October 2026",
+    summary: 'Ampersands & angle brackets <in> "quoted" text.',
+  },
 ];
 
 /** Every published fixture project, newest first. */
@@ -228,6 +236,13 @@ const expectListPage = async (
     expect(pathOf(await link.getAttribute("href"))).toBe(pathFor(entry));
     await expect(main.getByText(entry.shownDate).first()).toBeVisible();
     await expect(main.getByText(entry.summary).first()).toBeVisible();
+    // The date and summary belong to this entry's own list item.
+    const item = main.getByRole("listitem").filter({
+      has: page.getByRole("link", { name: entry.title, exact: true }),
+    });
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText(entry.shownDate);
+    await expect(item).toContainText(entry.summary);
   }
   expect(await entryLinkPaths(page, otherKind)).toEqual([]);
   for (const other of others) {
@@ -496,6 +511,9 @@ test('SITE-11: "Copy link" copies the page\'s address', async ({
   ).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(fullAddress(path));
+  await expect(
+    page.getByRole("button", { name: "Copy link", exact: true }),
+  ).toBeVisible({ timeout: 10_000 });
 });
 
 test('SITE-12: "Share" uses the device\'s share menu where there is one', async ({
