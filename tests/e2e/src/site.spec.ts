@@ -704,6 +704,14 @@ test("SITE-15: a sitemap lists every published page", async ({
   expect(sitemap.wellFormed).toBe(true);
   expect(sitemap.root).toBe("urlset");
   expect(sitemap.locations.toSorted()).toEqual(expected.toSorted());
+  // The Sitemap protocol's namespace, which crawlers expect on urlset.
+  const namespace = await page.evaluate(
+    (source) =>
+      new DOMParser().parseFromString(source, "application/xml").documentElement
+        .namespaceURI,
+    xml,
+  );
+  expect(namespace).toBe("http://www.sitemaps.org/schemas/sitemap/0.9");
 });
 
 test('SITE-16: an unknown address shows a "not found" page', async ({
