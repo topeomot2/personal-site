@@ -234,6 +234,10 @@ const expectListPage = async (
     const link = main.getByRole("link", { name: entry.title }).first();
     await expect(link).toBeVisible();
     expect(pathOf(await link.getAttribute("href"))).toBe(pathFor(entry));
+    // Where the browser itself would go, so a relative href fails.
+    expect(
+      await link.evaluate((anchor: HTMLAnchorElement) => anchor.href),
+    ).toBe(new URL(pathFor(entry), page.url()).href);
     await expect(main.getByText(entry.shownDate).first()).toBeVisible();
     await expect(main.getByText(entry.summary).first()).toBeVisible();
     // The date and summary belong to this entry's own list item.
