@@ -6,9 +6,11 @@ interface Props {
   title: string;
   /** For link previews: the summary, the full address and og:type. */
   preview?: { description: string; url: string; type: "article" };
+  /** A wider page, for the home page's two columns (SITE-21). */
+  wide?: boolean;
 }
 
-const { title, preview } = Astro.props;
+const { title, preview, wide = false } = Astro.props;
 const sections = [
   { name: "Home", href: "/" },
   { name: "Articles", href: "/articles/" },
@@ -36,7 +38,7 @@ const current = Astro.url.pathname;
       )
     }
   </head>
-  <body>
+  <body class:list={{ wide }}>
     <header>
       <nav aria-label="Main">
         <ul>
@@ -90,6 +92,10 @@ const current = Astro.url.pathname;
     max-width: 42rem;
     margin: 0 auto;
     padding: 1.5rem 1.25rem 4rem;
+  }
+
+  body.wide {
+    max-width: 72rem;
   }
 
   a {
