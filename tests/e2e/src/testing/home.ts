@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Helpers for the home page tests (SITE-17, SITE-20, SITE-21), shared by
+// Helpers for the home page tests (SITE-17, SITE-23, SITE-24), shared by
 // site.spec.ts and no-cv.spec.ts. They read the page only through what a
 // browser shows: elements, their text, links and where they are drawn.
 
