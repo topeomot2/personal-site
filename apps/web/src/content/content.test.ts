@@ -267,3 +267,34 @@ describe("publishedEntries", () => {
     expect(result).toEqual([published]);
   });
 });
+
+// The CV (CONTENT-13, CONTENT-14): parseCv checks one file; loadCv reads
+// cv.md at the top of a temporary folder, as the CONTENT-8 and CONTENT-9
+// tests do.
+
+describe("parseCv", () => {
+  it.todo(
+    "CONTENT-13: returns a CV whose front matter matches CvFrontMatter, with its fields",
+  );
+  it.todo("CONTENT-13: returns the roles sorted newest first");
+  it.todo("CONTENT-14: rejects a CV with no name, naming cv.md and name");
+  it.todo(
+    "CONTENT-14: rejects a role whose end is before its start, naming cv.md and end",
+  );
+  it.todo(
+    "CONTENT-14: accepts a role whose end is the same month as its start",
+  );
+  it.todo("CONTENT-14: rejects a cv.md with no front matter, naming cv.md");
+});
+
+describe("loadCv", () => {
+  it.todo("CONTENT-13: reads cv.md at the top of the folder");
+  it.todo("CONTENT-13: returns nothing, with no error, when there is no cv.md");
+  it.todo("CONTENT-14: throws ContentError naming cv.md for a bad cv.md");
+});
+
+describe("loadEntries and the CV", () => {
+  it.todo(
+    "CONTENT-14: cv.md is not an entry: loadEntries skips it and reads the others",
+  );
+});

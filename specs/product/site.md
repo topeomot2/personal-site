@@ -1,8 +1,8 @@
 ---
 id: SITE
 status: approved
-issue: 1
-contracts: [EntryFrontMatter, Entry]
+issue: 9 # SITE-1 to SITE-16 were approved on #1
+contracts: [EntryFrontMatter, Entry, CvFrontMatter]
 ---
 
 # Personal site: articles and projects
@@ -151,16 +151,94 @@ from their own fixture entries.
 - **Then** the response is 404 and the page says the page was not found
   and links to `/`
 
+## The CV on the home page
+
+Temitope wants their CV on the front of the site, so a visitor sees their
+experience straight away, next to their work. In order of importance the
+home page shows the **CV**, then **Projects**, then **Articles**. On wide
+screens the CV and then the articles fill the main column, and the
+projects sit in a sidebar beside them. SITE-5 (the five newest
+articles and projects, with their "All ..." links) still holds; these
+requirements add the CV and fix the order.
+
+The CV is `content/cv.md`, read by the content module
+(`specs/modules/content.md`, CONTENT-13 and CONTENT-14).
+
+### SITE-17: The home page shows the CV, then Projects, then Articles
+
+- **Given** published projects, published articles and a CV
+- **When** a visitor opens `/`
+- **Then** the page has three sections, each with its own heading, in this
+  reading order: the CV, the latest projects, and the latest articles. On a
+  narrow screen (375 px wide) they are stacked one above the other in that
+  order
+
+### SITE-18: The CV section shows the CV content
+
+- **Given** a CV (`content/cv.md`) with a name, a headline, a summary,
+  links, at least two roles (each with title, organisation, location,
+  start and optional end month, and highlights), education and skill
+  groups
+- **When** a visitor opens `/`
+- **Then** the CV section shows the name, headline, summary and links;
+  the roles newest first, each with its title, organisation, location,
+  dates written as "Jan 2025 – Present" or "Apr 2022 – Jan 2025", its
+  highlights and its skills as a list of tags (a role with a `url` links
+  its organisation name there); the education list; and each skill group
+  with its items
+
+### ~~SITE-19: The CV can be downloaded~~
+
+Removed before approval: the owner wants no CV download (2026-12-18).
+
+### SITE-20: The home page still works with no CV
+
+- **Given** no CV content
+- **When** a visitor opens `/`
+- **Then** the page shows Articles in the main column and Projects in the
+  sidebar (stacked Projects then Articles on a narrow screen), with no
+  empty CV section
+
+### SITE-21: On wide screens, Projects is a sidebar beside the CV
+
+- **Given** published projects, published articles and a CV
+- **When** a visitor opens `/` in a window 1280 px wide
+- **Then** the CV and the latest articles are in the main column, the
+  articles below the CV, and the latest projects are in a narrower column
+  beside them, starting level with the top of the CV
+
+### Design and quality
+
+The visual redesign of the home page uses the **Design System Builder
+(UXKIN)** skill to set the site's design system (type, colour, spacing,
+components for the two-column home page and its three sections), and the
+**audit-suite** skill to audit the result (accessibility, performance,
+SEO, best practice) before review. Layout reference: Temitope likes how
+brittanychiang.com presents its experience. The CV section borrows its
+layout patterns only: each role as a row with its date range in its own
+narrow column beside the title, organisation, highlights and skill tags
+(checked against the live site on 2026-12-18). Unlike that site, there is
+no sticky intro column: the name, headline and links open the CV section,
+and the side column holds Projects instead (SITE-21). Colours, type, copy
+and branding come from this site's own design system, not from that site.
+
+These are design and review tools, not tests: the requirements above stay
+the only things the E2E tests check. Pages still work with JavaScript
+turned off (existing safeguard).
+
 ## Out of scope
 
-- A CV page (a later spec).
+- A separate `/cv/` page and a header link to it (owner decision, 2026-12-18).
+- A CV download (SITE-19, removed).
+- Changes to the article and project pages for the CV.
 - Special links between articles and projects: links are ordinary
   Markdown links in the body.
 - Comments, newsletter, search, analytics, tag pages, pagination.
 - Images beyond what Markdown already allows.
 - Hosting and deployment (a later spec).
-- The visual design: it follows the frontend-design skill and is checked
-  in review, not by these tests.
+- The visual design: it follows the frontend-design skill (and, for the
+  home page, the design system above) and is checked in review, not by
+  these tests.
 
 ## Safeguards
 

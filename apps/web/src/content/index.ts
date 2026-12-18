@@ -6,6 +6,7 @@ import { parseDocument } from "yaml";
 import {
   EntryFrontMatterSchema,
   SlugSchema,
+  type CvFrontMatter,
   type Entry,
   type EntryType,
 } from "@repo/contracts";
@@ -96,3 +97,22 @@ export const publishedEntries = (
       (entry) => !entry.draft && (type === undefined || entry.type === type),
     )
     .toSorted(newestFirst);
+
+/**
+ * Checks the CV file (`cv.md`) and returns the CV, its roles newest first.
+ * Throws `ContentError` naming the file and the field if it is bad
+ * (CONTENT-13, CONTENT-14). A stub until implementation.
+ */
+export const parseCv: (
+  fileName: string,
+  source: string,
+) => CvFrontMatter = () => {
+  throw new Error("NotImplemented");
+};
+
+/**
+ * Reads `cv.md` at the top of `dir`: the CV, or `undefined` when there is
+ * no `cv.md` (CONTENT-13). A stub until implementation.
+ */
+export const loadCv: (dir: string) => Promise<CvFrontMatter | undefined> = () =>
+  Promise.reject(new Error("NotImplemented"));

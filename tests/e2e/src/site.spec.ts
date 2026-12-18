@@ -753,3 +753,41 @@ test('SITE-16: an unknown address shows a "not found" page', async ({
     );
   expect(resolved).toContain(new URL("/", page.url()).href);
 });
+
+// The CV on the home page (SITE-17 to SITE-21, spec issue #9). These run
+// against src/fixtures/content/ with a cv.md that implementation adds
+// there (a cv.md before the content module reads it would fail the
+// build). SITE-17 is the tracer bullet for the CV. SITE-20, the home page
+// with no CV, is in no-cv.spec.ts, against src/fixtures/content-no-cv/.
+
+test.fixme("SITE-17: the home page shows the CV, then Projects, then Articles", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-17: on a narrow screen (375 px wide) the CV, Projects and Articles are stacked in that order", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-18: the CV section shows the name, headline, summary and links", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme('SITE-18: the CV section shows the roles newest first, with title, organisation, location and dates such as "Jan 2025 – Present" and "Apr 2022 – Jan 2025"', () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-18: each role shows its highlights and its skills as a list of tags", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-18: a role with a url links its organisation name there, and a role without one does not", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-18: the CV section shows the education list and each skill group with its items", () => {
+  // todo: implementation fills this in
+});
+
+test.fixme("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside the CV, starting level with its top, and Articles is below the CV", () => {
+  // todo: implementation fills this in
+});
