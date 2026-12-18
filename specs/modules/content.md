@@ -53,10 +53,7 @@ Configuration:
 - `CONTENT_DIR`: the folder of entry files. Default `content/` at the repo
   root. The E2E tests point it at their fixtures.
 - `SITE_URL`: the site's public address, used for full links (share
-  links, canonical links, RSS, sitemap). Required for a build. Under
-  `astro dev` it may be left out: full links then use the dev server's
-  own address. It may also be set in `apps/web/.env`; the environment
-  wins over the file.
+  links, canonical links, RSS, sitemap). Required for a build.
 
 ## Examples
 
