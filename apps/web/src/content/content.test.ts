@@ -501,8 +501,11 @@ describe("loadEntries and the CV", () => {
     await writeFile(join(dir, "cv.md"), cvFile());
     await writeFile(join(dir, "hello.md"), exampleFile());
 
-    const result = await loadEntries(dir);
+    const result = await loadEntries(dir).then(
+      (entries) => ({ slugs: entries.map((loaded) => loaded.slug) }),
+      (error: unknown) => ({ error: String(error) }),
+    );
 
-    expect(result.map((loaded) => loaded.slug)).toEqual(["hello"]);
+    expect(result).toEqual({ slugs: ["hello"] });
   });
 });
