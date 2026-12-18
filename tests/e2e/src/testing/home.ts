@@ -86,7 +86,7 @@ export const mainLinks = (page: Page): Promise<MainLink[]> =>
     .getByRole("link")
     .evaluateAll((links: HTMLAnchorElement[]) =>
       links.map((link) => ({
-        text: (link.textContent ?? "").replace(/\s+/g, " ").trim(),
+        text: link.textContent.replace(/\s+/g, " ").trim(),
         path: new URL(link.href).pathname,
       })),
     );
