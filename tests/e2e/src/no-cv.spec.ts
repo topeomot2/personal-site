@@ -81,6 +81,19 @@ test("SITE-24: with no CV, the home page shows the latest projects then the late
     text: "All articles",
     path: "/articles/",
   });
+  // Both stay on the site the visitor opened: same origin, not only path.
+  const anchors = main.getByRole("link");
+  for (const [index, path] of [
+    [lastProject + 1, "/projects/"],
+    [lastArticle + 1, "/articles/"],
+  ] as const) {
+    expect(
+      await anchors
+        .nth(index)
+        .evaluate((anchor: HTMLAnchorElement) => anchor.href),
+      `${path} on this site`,
+    ).toBe(new URL(path, page.url()).href);
+  }
 });
 
 test("SITE-24: with no CV, on wide screens (1280 px) the home page has no empty column", async ({
@@ -99,4 +112,10 @@ test("SITE-24: with no CV, on wide screens (1280 px) the home page has no empty 
   for (const box of [projects.box, articles.box]) {
     expect(box.width).toBeGreaterThan(0);
   }
+  // Projects first, and the two never overlap: Articles starts at or
+  // below the bottom of Projects.
+  expect(
+    articles.box.top,
+    "Articles below Projects, not over it",
+  ).toBeGreaterThanOrEqual(projects.box.bottom - 1);
 });

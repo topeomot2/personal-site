@@ -449,6 +449,19 @@ test('SITE-22: the home page has a link to /projects/ after the projects and an 
   await expect(
     page.getByRole("main").getByRole("link", { name: "All articles" }),
   ).toHaveCount(1);
+  // Both stay on the site the visitor opened: same origin, not only path.
+  const anchors = page.getByRole("main").getByRole("link");
+  for (const [index, path] of [
+    [allProjects, "/projects/"],
+    [allArticles, "/articles/"],
+  ] as const) {
+    expect(
+      await anchors
+        .nth(index)
+        .evaluate((anchor: HTMLAnchorElement) => anchor.href),
+      `${path} on this site`,
+    ).toBe(new URL(path, page.url()).href);
+  }
 });
 
 test("SITE-6: every page links to the main sections", async ({ page }) => {
