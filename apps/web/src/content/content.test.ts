@@ -466,9 +466,15 @@ describe("parseCv", () => {
 });
 
 describe("loadCv", () => {
-  it("CONTENT-13: reads cv.md at the top of the folder", async () => {
+  it("CONTENT-13: reads cv.md at the top of the folder, roles newest first", async () => {
     const dir = await tempDir();
-    await writeFile(join(dir, "cv.md"), cvFile());
+    await writeFile(
+      join(dir, "cv.md"),
+      fileWith(
+        cvLines([...oldestRoleLines, ...ongoingRoleLines, ...middleRoleLines]),
+        "",
+      ),
+    );
     await writeFile(join(dir, "hello.md"), exampleFile());
 
     const result = await loadCv(dir);
@@ -485,13 +491,36 @@ describe("loadCv", () => {
     expect(result).toBeUndefined();
   });
 
-  it("CONTENT-14: throws ContentError naming cv.md for a bad cv.md", async () => {
+  it("CONTENT-14: throws ContentError naming cv.md and name for a cv.md with no name", async () => {
     const dir = await tempDir();
     await writeFile(join(dir, "cv.md"), cvFileWithNoName());
 
     const error = await contentErrorFromAsync(() => loadCv(dir));
 
     expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("name");
+  });
+
+  it("CONTENT-14: throws ContentError naming cv.md and end for a role that ends before it starts", async () => {
+    const dir = await tempDir();
+    await writeFile(
+      join(dir, "cv.md"),
+      fileWith(
+        cvLines([
+          "  - title: Backwards Engineer",
+          "    organisation: Sample Co",
+          "    location: Remote",
+          "    start: 2025-01",
+          "    end: 2024-12",
+        ]),
+        "",
+      ),
+    );
+
+    const error = await contentErrorFromAsync(() => loadCv(dir));
+
+    expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("end");
   });
 });
 
