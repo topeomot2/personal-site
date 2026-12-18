@@ -1,0 +1,200 @@
+---
+// The CV section of the home page (SITE-18): name, headline, summary and
+// links; the roles newest first, each a row with its dates in a narrow
+// column beside its title, organisation, location, highlights and skill
+// tags; the education list; and each skill group with its items.
+import type { CvFrontMatter } from "@repo/contracts";
+import { shownMonth } from "../site/cv.ts";
+
+interface Props {
+  cv: CvFrontMatter;
+}
+
+const { cv } = Astro.props;
+---
+
+<section class="cv" aria-labelledby="cv-name">
+  <header class="intro">
+    <h1 id="cv-name">{cv.name}</h1>
+    <p class="headline">{cv.headline}</p>
+    {cv.location && <p class="muted">{cv.location}</p>}
+    <p>{cv.summary}</p>
+    {
+      cv.links.length > 0 && (
+        <ul class="links">
+          {cv.links.map((link) => (
+            <li>
+              <a href={link.url}>{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </header>
+
+  <h2 id="cv-experience">Experience</h2>
+  <ol class="roles" aria-labelledby="cv-experience">
+    {
+      cv.roles.map((role) => (
+        <li class="role">
+          <p class="dates muted">
+            <time datetime={role.start}>{shownMonth(role.start)}</time>
+            {" – "}
+            {role.end === undefined ? (
+              "Present"
+            ) : (
+              <time datetime={role.end}>{shownMonth(role.end)}</time>
+            )}
+          </p>
+          <div>
+            <h3>{role.title}</h3>
+            <p class="where">
+              {role.url === undefined ? (
+                <span>{role.organisation}</span>
+              ) : (
+                <a href={role.url}>{role.organisation}</a>
+              )}
+              <span class="muted"> · {role.location}</span>
+            </p>
+            {role.about && <p>{role.about}</p>}
+            {role.highlights.length > 0 && (
+              <ul class="highlights">
+                {role.highlights.map((highlight) => (
+                  <li>{highlight}</li>
+                ))}
+              </ul>
+            )}
+            {role.skills.length > 0 && (
+              <ul class="tags" aria-label={`Skills at ${role.organisation}`}>
+                {role.skills.map((skill) => (
+                  <li>{skill}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  {
+    cv.education.length > 0 && (
+      <>
+        <h2 id="cv-education">Education</h2>
+        <ul class="education" aria-labelledby="cv-education">
+          {cv.education.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  {
+    cv.skills.length > 0 && (
+      <>
+        <h2 id="cv-skills">Skills</h2>
+        <dl class="skills">
+          {cv.skills.map((skill) => (
+            <>
+              <dt>{skill.group}</dt>
+              <dd>
+                <ul class="tags">
+                  {skill.items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          ))}
+        </dl>
+      </>
+    )
+  }
+</section>
+
+<style>
+  .intro h1 {
+    margin: 0;
+    font-size: 2.2rem;
+  }
+
+  .headline {
+    margin: 0.25rem 0 0;
+    font-size: 1.15rem;
+  }
+
+  .links,
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .links {
+    font-family: system-ui, sans-serif;
+  }
+
+  .roles {
+    padding: 0;
+    list-style: none;
+  }
+
+  .role + .role {
+    margin-top: 2rem;
+  }
+
+  .role h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .dates,
+  .where {
+    margin: 0;
+  }
+
+  .highlights {
+    padding-left: 1.25rem;
+  }
+
+  .tags {
+    gap: 0.4rem;
+    margin: 0.5rem 0 0;
+    font-family: system-ui, sans-serif;
+    font-size: 0.8rem;
+  }
+
+  .tags li {
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+  }
+
+  .education {
+    padding-left: 1.25rem;
+  }
+
+  .skills dt {
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+
+  .skills dd {
+    margin: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .role {
+      display: grid;
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .dates {
+      padding-top: 0.2rem;
+    }
+  }
+</style>
