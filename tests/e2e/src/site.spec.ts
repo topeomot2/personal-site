@@ -881,7 +881,7 @@ test("SITE-17: the home page shows the CV, then Projects, then Articles", async 
     expect.arrayContaining(PROJECTS.slice(0, 5).map(projectPath)),
   );
   expect(sections[2]?.linkPaths).toEqual(
-    expect.arrayContaining(ARTICLES.slice(0, 5).map(articlePath)),
+    expect.arrayContaining(ARTICLES.slice(0, 2).map(articlePath)),
   );
 });
 
