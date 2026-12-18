@@ -1,64 +1,67 @@
 ---
-// The home page: the CV, then the five newest projects, then the five
-// newest articles (SITE-5, SITE-17, SITE-18). On wide screens the CV and
-// the articles fill the main column and the projects sit in a sidebar
-// beside them (SITE-21); with no CV, the articles fill the main column
-// alone (SITE-20).
+// The home page: the CV, then the five newest projects, then the two
+// newest articles (SITE-17, SITE-18, SITE-22). On wide screens the CV is
+// alone in the main column and the projects, then the articles, sit in a
+// sidebar beside it (SITE-23); with no CV, the projects and articles fill
+// the page (SITE-24).
 import Cv from "../components/Cv.astro";
 import EntryList from "../components/EntryList.astro";
 import Base from "../layouts/Base.astro";
 import { theCv } from "../site/cv.ts";
 import { published } from "../site/entries.ts";
 
-const LATEST = 5;
+const LATEST_PROJECTS = 5;
+const LATEST_ARTICLES = 2;
 const cv = await theCv();
-const articles = (await published("article")).slice(0, LATEST);
-const projects = (await published("project")).slice(0, LATEST);
+const articles = (await published("article")).slice(0, LATEST_ARTICLES);
+const projects = (await published("project")).slice(0, LATEST_PROJECTS);
 ---
 
 <Base title="Home" wide>
   <div class:list={["home", { "with-cv": cv !== undefined }]}>
     {cv && <Cv cv={cv} />}
-    <section class="projects" aria-labelledby="latest-projects">
-      <h2 id="latest-projects">Latest projects</h2>
-      <EntryList entries={projects.map(({ entry }) => entry)} />
-      <p><a href="/projects/">All projects</a></p>
-    </section>
-    <section class="articles" aria-labelledby="latest-articles">
-      <h2 id="latest-articles">Latest articles</h2>
-      <EntryList entries={articles.map(({ entry }) => entry)} />
-      <p><a href="/articles/">All articles</a></p>
-    </section>
+    <div class="sidebar">
+      <section class="projects" aria-labelledby="latest-projects">
+        <h2 id="latest-projects">Latest projects</h2>
+        <EntryList entries={projects.map(({ entry }) => entry)} />
+        <p><a href="/projects/">All projects</a></p>
+      </section>
+      <section class="articles" aria-labelledby="latest-articles">
+        <h2 id="latest-articles">Latest articles</h2>
+        <EntryList entries={articles.map(({ entry }) => entry)} />
+        <p><a href="/articles/">All articles</a></p>
+      </section>
+    </div>
   </div>
 </Base>
 
 <style>
-  .home {
+  .home,
+  .sidebar {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
+    align-content: start;
   }
 
-  .home > :global(section) > :global(:first-child) {
+  /* A long unbroken word in a title or summary wraps instead of pushing
+     the narrow sidebar past the edge of the page. */
+  .sidebar {
+    overflow-wrap: anywhere;
+  }
+
+  .home :global(section) > :global(:first-child) {
     margin-top: 0;
   }
 
   @media (min-width: 56rem) {
-    .home {
+    .home.with-cv {
       grid-template-columns: minmax(0, 1fr) 18rem;
       align-items: start;
       gap: 2.5rem 4rem;
     }
 
-    .home > :global(section) {
-      grid-column: 1;
-    }
-
-    .home > .projects {
-      grid-row: 1 / span 2;
-      grid-column: 2;
-    }
-
-    .projects {
+    .with-cv .sidebar {
       padding-left: 2rem;
       border-left: 1px solid var(--rule);
     }
