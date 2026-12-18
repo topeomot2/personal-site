@@ -10,6 +10,8 @@ import {
   parseEntry,
   publishedEntries,
 } from "./index.ts";
+import { CvFrontMatterSchema, type CvFrontMatter } from "@repo/contracts";
+import { loadCv, parseCv } from "./index.ts";
 
 // Unit tests for specs/modules/content.md, one per example. The file
 // tests (CONTENT-8, CONTENT-9) write their own folders under a temporary
@@ -265,5 +267,274 @@ describe("publishedEntries", () => {
     const result = publishedEntries([published, draft, project], "article");
 
     expect(result).toEqual([published]);
+  });
+});
+
+// The CV (CONTENT-13, CONTENT-14): parseCv checks one file; loadCv reads
+// cv.md at the top of a temporary folder, as the CONTENT-8 and CONTENT-9
+// tests do.
+
+/** The front matter of a full cv.md, as an author writes it. */
+const cvLines = (roles: readonly string[]): string[] => [
+  "name: Ada Example",
+  "headline: Backend and full-stack engineer",
+  "location: London, United Kingdom",
+  "summary: Builds backends and the sites in front of them.",
+  "links:",
+  "  - label: GitHub",
+  "    url: https://github.com/ada-example",
+  "roles:",
+  ...roles,
+  "education:",
+  "  - BSc Computer Science, Example University",
+  "skills:",
+  "  - group: Languages",
+  "    items: [TypeScript, Go]",
+];
+
+/** The newest of the three roles, still ongoing (from Jan 2025). */
+const ongoingRoleLines = [
+  "  - title: Staff Engineer",
+  "    organisation: Example Ltd",
+  "    location: Remote",
+  "    start: 2025-01",
+  "    highlights:",
+  "      - Led the move to typed contracts.",
+  "    skills: [TypeScript, Postgres]",
+  "    url: https://example.com",
+];
+
+/** A role from Apr 2022 to Jan 2025. */
+const middleRoleLines = [
+  "  - title: Senior Engineer",
+  "    organisation: Sample Co",
+  "    location: Lagos, Nigeria",
+  "    start: 2022-04",
+  "    end: 2025-01",
+];
+
+/** A role from Jun 2019 to Mar 2022. */
+const oldestRoleLines = [
+  "  - title: Software Engineer",
+  "    organisation: First Job Inc",
+  "    location: Lagos, Nigeria",
+  "    start: 2019-06",
+  "    end: 2022-03",
+  "    about: Wrote the first version of the billing service.",
+];
+
+/** The CV that cvLines and the three roles describe, roles newest first. */
+const expectedCv: CvFrontMatter = {
+  name: "Ada Example",
+  headline: "Backend and full-stack engineer",
+  location: "London, United Kingdom",
+  summary: "Builds backends and the sites in front of them.",
+  links: [{ label: "GitHub", url: "https://github.com/ada-example" }],
+  roles: [
+    {
+      title: "Staff Engineer",
+      organisation: "Example Ltd",
+      location: "Remote",
+      start: "2025-01",
+      highlights: ["Led the move to typed contracts."],
+      skills: ["TypeScript", "Postgres"],
+      url: "https://example.com",
+    },
+    {
+      title: "Senior Engineer",
+      organisation: "Sample Co",
+      location: "Lagos, Nigeria",
+      start: "2022-04",
+      end: "2025-01",
+      highlights: [],
+      skills: [],
+    },
+    {
+      title: "Software Engineer",
+      organisation: "First Job Inc",
+      location: "Lagos, Nigeria",
+      start: "2019-06",
+      end: "2022-03",
+      about: "Wrote the first version of the billing service.",
+      highlights: [],
+      skills: [],
+    },
+  ],
+  education: ["BSc Computer Science, Example University"],
+  skills: [{ group: "Languages", items: ["TypeScript", "Go"] }],
+};
+
+/** A full cv.md with no body, its roles already newest first. */
+const cvFile = (): string =>
+  fileWith(
+    cvLines([...ongoingRoleLines, ...middleRoleLines, ...oldestRoleLines]),
+    "",
+  );
+
+/** A cv.md like cvFile with the name left out. */
+const cvFileWithNoName = (): string =>
+  fileWith(
+    cvLines(ongoingRoleLines).filter((line) => !line.startsWith("name:")),
+    "",
+  );
+
+describe("parseCv", () => {
+  it("CONTENT-13: returns a CV whose front matter matches CvFrontMatter, with its fields", () => {
+    const source = cvFile();
+
+    const result = parseCv("cv.md", source);
+
+    expect(CvFrontMatterSchema.parse(result)).toEqual(expectedCv);
+  });
+
+  it("CONTENT-13: returns the roles sorted newest first", () => {
+    const source = fileWith(
+      cvLines([...oldestRoleLines, ...ongoingRoleLines, ...middleRoleLines]),
+      "",
+    );
+
+    const result = parseCv("cv.md", source);
+
+    expect(result.roles.map((role) => role.title)).toEqual([
+      "Staff Engineer",
+      "Senior Engineer",
+      "Software Engineer",
+    ]);
+  });
+
+  it("CONTENT-14: rejects a CV with no name, naming cv.md and name", () => {
+    const source = cvFileWithNoName();
+
+    const error = contentErrorFrom(() => parseCv("cv.md", source));
+
+    expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("name");
+  });
+
+  it("CONTENT-14: rejects a role whose end is before its start, naming cv.md and end", () => {
+    const source = fileWith(
+      cvLines([
+        "  - title: Backwards Engineer",
+        "    organisation: Sample Co",
+        "    location: Remote",
+        "    start: 2025-01",
+        "    end: 2024-12",
+      ]),
+      "",
+    );
+
+    const error = contentErrorFrom(() => parseCv("cv.md", source));
+
+    expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("end");
+  });
+
+  it("CONTENT-14: accepts a role whose end is the same month as its start", () => {
+    const source = fileWith(
+      cvLines([
+        "  - title: Short Contract",
+        "    organisation: Sample Co",
+        "    location: Remote",
+        "    start: 2024-06",
+        "    end: 2024-06",
+      ]),
+      "",
+    );
+
+    const result = parseCv("cv.md", source);
+
+    expect(result.roles).toEqual([
+      {
+        title: "Short Contract",
+        organisation: "Sample Co",
+        location: "Remote",
+        start: "2024-06",
+        end: "2024-06",
+        highlights: [],
+        skills: [],
+      },
+    ]);
+  });
+
+  it("CONTENT-14: rejects a cv.md with no front matter, naming cv.md", () => {
+    const source = "# Ada Example\n\nJust a body.\n";
+
+    const error = contentErrorFrom(() => parseCv("cv.md", source));
+
+    expect(error.message).toContain("cv.md");
+  });
+});
+
+describe("loadCv", () => {
+  it("CONTENT-13: reads cv.md at the top of the folder, roles newest first", async () => {
+    const dir = await tempDir();
+    await writeFile(
+      join(dir, "cv.md"),
+      fileWith(
+        cvLines([...oldestRoleLines, ...ongoingRoleLines, ...middleRoleLines]),
+        "",
+      ),
+    );
+    await writeFile(join(dir, "hello.md"), exampleFile());
+
+    const result = await loadCv(dir);
+
+    expect(result).toEqual(expectedCv);
+  });
+
+  it("CONTENT-13: returns nothing, with no error, when there is no cv.md", async () => {
+    const dir = await tempDir();
+    await writeFile(join(dir, "hello.md"), exampleFile());
+
+    const result = await loadCv(dir);
+
+    expect(result).toBeUndefined();
+  });
+
+  it("CONTENT-14: throws ContentError naming cv.md and name for a cv.md with no name", async () => {
+    const dir = await tempDir();
+    await writeFile(join(dir, "cv.md"), cvFileWithNoName());
+
+    const error = await contentErrorFromAsync(() => loadCv(dir));
+
+    expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("name");
+  });
+
+  it("CONTENT-14: throws ContentError naming cv.md and end for a role that ends before it starts", async () => {
+    const dir = await tempDir();
+    await writeFile(
+      join(dir, "cv.md"),
+      fileWith(
+        cvLines([
+          "  - title: Backwards Engineer",
+          "    organisation: Sample Co",
+          "    location: Remote",
+          "    start: 2025-01",
+          "    end: 2024-12",
+        ]),
+        "",
+      ),
+    );
+
+    const error = await contentErrorFromAsync(() => loadCv(dir));
+
+    expect(error.message).toContain("cv.md");
+    expect(error.message).toContain("end");
+  });
+});
+
+describe("loadEntries and the CV", () => {
+  it("CONTENT-14: cv.md is not an entry: loadEntries skips it and reads the others", async () => {
+    const dir = await tempDir();
+    await writeFile(join(dir, "cv.md"), cvFile());
+    await writeFile(join(dir, "hello.md"), exampleFile());
+
+    const result = await loadEntries(dir).then(
+      (entries) => ({ slugs: entries.map((loaded) => loaded.slug) }),
+      (error: unknown) => ({ error: String(error) }),
+    );
+
+    expect(result).toEqual({ slugs: ["hello"] });
   });
 });

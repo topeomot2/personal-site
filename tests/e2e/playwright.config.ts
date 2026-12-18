@@ -10,6 +10,13 @@ const contentDir = fileURLToPath(
   new URL("src/fixtures/content/", import.meta.url),
 );
 const siteURL = "https://example.com";
+// The same site built from fixtures with no cv.md (SITE-20), into its own
+// folder, served on its own port. Only no-cv.spec.ts runs against it.
+const noCvURL = process.env["E2E_NO_CV_URL"] ?? "http://localhost:4322";
+const noCvContentDir = fileURLToPath(
+  new URL("src/fixtures/content-no-cv/", import.meta.url),
+);
+const noCvSpec = "**/no-cv.spec.ts";
 
 /**
  * End-to-end tests: the product spec, checked against the built site.
@@ -26,13 +33,37 @@ export default defineConfig({
     baseURL: webURL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: noCvSpec,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "chromium-no-cv",
+      testMatch: noCvSpec,
+      use: { ...devices["Desktop Chrome"], baseURL: noCvURL },
+    },
+  ],
   // Builds the site from the fixtures, then serves it. Locally an
   // already-running server is reused; in CI each run starts fresh.
-  webServer: {
-    command: "pnpm --filter @repo/web start",
-    url: webURL,
-    reuseExistingServer: !isCI,
-    env: { CONTENT_DIR: contentDir, SITE_URL: siteURL },
-  },
+  // Playwright starts these one after the other, so the two builds never
+  // run at the same time. Astro allows one preview server per project
+  // unless the second ignores its lock file.
+  webServer: [
+    {
+      command: "pnpm --filter @repo/web start",
+      url: webURL,
+      reuseExistingServer: !isCI,
+      env: { CONTENT_DIR: contentDir, SITE_URL: siteURL },
+    },
+    {
+      command:
+        "pnpm --filter @repo/web exec astro build --outDir dist-no-cv && " +
+        "pnpm --filter @repo/web exec astro preview --outDir dist-no-cv --port 4322 --ignore-lock",
+      url: noCvURL,
+      reuseExistingServer: !isCI,
+      env: { CONTENT_DIR: noCvContentDir, SITE_URL: siteURL },
+    },
+  ],
 });

@@ -5,7 +5,8 @@ import globals from "globals";
 // page. `.astro` files are checked by `astro check` (typecheck).
 export default [
   ...createConfig({ rootDir: import.meta.dirname }),
-  { ignores: [".astro/**"] },
+  // dist-no-cv: the E2E build with no CV (tests/e2e/playwright.config.ts).
+  { ignores: [".astro/**", "dist-no-cv/**"] },
   {
     files: ["src/**/*.ts"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },

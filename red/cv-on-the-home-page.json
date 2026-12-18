@@ -1,0 +1,83 @@
+{
+  "commit": "84013f8d5a4abd24ca0e61132f7e27d05a51f6e0",
+  "recordedAt": "2026-12-18T21:27:52.268Z",
+  "results": [
+    {
+      "id": "CONTENT-13",
+      "title": "CONTENT-13: returns a CV whose front matter matches CvFrontMatter, with its fields",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "Error: NotImplemented"
+    },
+    {
+      "id": "CONTENT-13",
+      "title": "CONTENT-13: returns the roles sorted newest first",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "Error: NotImplemented"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: rejects a CV with no name, naming cv.md and name",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "AssertionError: expected \"expected a ContentError, got Error: NotImplemented\" not to be reached"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: rejects a role whose end is before its start, naming cv.md and end",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "AssertionError: expected \"expected a ContentError, got Error: NotImplemented\" not to be reached"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: accepts a role whose end is the same month as its start",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "Error: NotImplemented"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: rejects a cv.md with no front matter, naming cv.md",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "AssertionError: expected \"expected a ContentError, got Error: NotImplemented\" not to be reached"
+    },
+    {
+      "id": "CONTENT-13",
+      "title": "CONTENT-13: reads cv.md at the top of the folder, roles newest first",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "Error: NotImplemented"
+    },
+    {
+      "id": "CONTENT-13",
+      "title": "CONTENT-13: returns nothing, with no error, when there is no cv.md",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "Error: NotImplemented"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: throws ContentError naming cv.md and name for a cv.md with no name",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "AssertionError: expected \"expected a ContentError, got Error: NotImplemented\" not to be reached"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: throws ContentError naming cv.md and end for a role that ends before it starts",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "not-implemented",
+      "message": "AssertionError: expected \"expected a ContentError, got Error: NotImplemented\" not to be reached"
+    },
+    {
+      "id": "CONTENT-14",
+      "title": "CONTENT-14: cv.md is not an entry: loadEntries skips it and reads the others",
+      "file": "apps/web/src/content/content.test.ts",
+      "reason": "assertion",
+      "message": "AssertionError: expected { Object (error) } to deeply equal { slugs: [ 'hello' ] }"
+    }
+  ]
+}
