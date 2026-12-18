@@ -1,5 +1,16 @@
 import { test } from "@playwright/test";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import {
+  blocksFor,
+  homeSections,
+  linksTo,
+  listsIn,
+  listsUnderLabels,
+  overlapHorizontally,
+  type Block,
+  type HomeSection,
+} from "./testing/home.ts";
 
 // E2E tests for specs/product/site.md, against the site built from the
 // fixture entries in src/fixtures/content/ with SITE_URL
@@ -760,34 +771,279 @@ test('SITE-16: an unknown address shows a "not found" page', async ({
 // build). SITE-17 is the tracer bullet for the CV. SITE-20, the home page
 // with no CV, is in no-cv.spec.ts, against src/fixtures/content-no-cv/.
 
-test.fixme("SITE-17: the home page shows the CV, then Projects, then Articles", () => {
-  // todo: implementation fills this in
+/** A role in the fixture cv.md, with its dates as SITE-18 shows them. */
+interface FixtureRole {
+  title: string;
+  organisation: string;
+  location: string;
+  /** The date range, such as "Jan 2025 – Present". */
+  dates: RegExp;
+  highlights: string[];
+  skills: string[];
+  /** The organisation's website, if the role has a url. */
+  url?: string;
+}
+
+/** The fixture CV, src/fixtures/content/cv.md. */
+const CV = {
+  name: "Ada Fixture",
+  headline: "Backend and full-stack engineer",
+  summary: "Ten years building backends, APIs and the sites in front of them.",
+  links: [
+    { label: "GitHub", url: "https://github.com/ada-fixture" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/ada-fixture" },
+  ],
+  education: [
+    "BSc Computer Science, Example University",
+    "AWS Certified Developer – Associate",
+  ],
+  skills: [
+    { group: "Languages", items: ["TypeScript", "Go", "PHP"] },
+    { group: "Platforms", items: ["AWS", "Kubernetes", "Postgres"] },
+  ],
+} as const;
+
+/** The fixture CV's roles, newest first (cv.md lists them out of order). */
+const CV_ROLES: readonly FixtureRole[] = [
+  {
+    title: "Staff Platform Engineer",
+    organisation: "Example Ltd",
+    location: "Remote",
+    dates: /Jan 2025\s*–\s*Present/,
+    highlights: ["Led the move to typed contracts across twelve services."],
+    skills: ["TypeScript", "Postgres", "AWS"],
+    url: "https://example.org/",
+  },
+  {
+    title: "Senior Backend Engineer",
+    organisation: "Sample Co",
+    location: "Lagos, Nigeria",
+    dates: /Apr 2022\s*–\s*Jan 2025/,
+    highlights: [
+      "Cut the nightly batch from four hours to twenty minutes.",
+      "Mentored three engineers through their first on-call.",
+    ],
+    skills: ["Go", "Kubernetes"],
+  },
+  {
+    title: "Software Developer",
+    organisation: "First Job Inc",
+    location: "Abuja, Nigeria",
+    dates: /Jun 2019\s*–\s*Mar 2022/,
+    highlights: ["Wrote the first version of the billing service."],
+    skills: ["PHP", "MySQL"],
+  },
+];
+
+/** The CV section of the home page: the outermost section with the name. */
+const cvSection = (page: Page): Locator =>
+  page
+    .getByRole("main")
+    .locator("section, [role='region']")
+    .filter({ hasText: CV.name })
+    .first();
+
+/** The block of each fixture role in the CV section, newest first. */
+const roleBlocks = async (page: Page): Promise<Block[]> => {
+  const blocks = await blocksFor(
+    cvSection(page),
+    CV_ROLES.map((role) => role.title),
+  );
+  return blocks.map((block, index) => {
+    expect(block, `the role ${CV_ROLES[index]?.title ?? ""}`).not.toBeNull();
+    return block ?? { text: "", lists: [], links: [], order: -1 };
+  });
+};
+
+/** Opens the home page at `width` and returns its top-level sections. */
+const homeAt = async (page: Page, width: number): Promise<HomeSection[]> => {
+  await page.setViewportSize({ width, height: 900 });
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("main")).toContainText(CV.name);
+  return homeSections(page);
+};
+
+/** Checks the sections are the CV, then Projects, then Articles. */
+const expectCvProjectsArticles = (sections: readonly HomeSection[]): void => {
+  expect(sections, "three sections in main").toHaveLength(3);
+  const [cv, projects, articles] = sections;
+  expect(cv?.text).toContain(CV.name);
+  expect(cv?.text).toContain(CV.headline);
+  expect(projects && linksTo(projects, "projects")).toBe(true);
+  expect(projects && linksTo(projects, "articles")).toBe(false);
+  expect(articles && linksTo(articles, "articles")).toBe(true);
+  expect(articles && linksTo(articles, "projects")).toBe(false);
+  for (const section of sections) {
+    expect(
+      section.headings.length,
+      `a heading in ${section.text.slice(0, 60)}`,
+    ).toBeGreaterThan(0);
+  }
+  expect(projects?.headings.join(" ")).toMatch(/projects/i);
+  expect(articles?.headings.join(" ")).toMatch(/articles/i);
+};
+
+test("SITE-17: the home page shows the CV, then Projects, then Articles", async ({
+  page,
+}) => {
+  const response = await page.goto("/");
+
+  expect(response?.status()).toBe(200);
+  const sections = await homeSections(page);
+  expectCvProjectsArticles(sections);
+  expect(sections[1]?.linkPaths).toEqual(
+    expect.arrayContaining(PROJECTS.slice(0, 5).map(projectPath)),
+  );
+  expect(sections[2]?.linkPaths).toEqual(
+    expect.arrayContaining(ARTICLES.slice(0, 5).map(articlePath)),
+  );
 });
 
-test.fixme("SITE-17: on a narrow screen (375 px wide) the CV, Projects and Articles are stacked in that order", () => {
-  // todo: implementation fills this in
+test("SITE-17: on a narrow screen (375 px wide) the CV, Projects and Articles are stacked in that order", async ({
+  page,
+}) => {
+  const sections = await homeAt(page, 375);
+
+  expectCvProjectsArticles(sections);
+  const [cv, projects, articles] = sections.map((section) => section.box);
+  if (cv === undefined || projects === undefined || articles === undefined) {
+    throw new Error("expected three sections");
+  }
+  expect(projects.top).toBeGreaterThanOrEqual(cv.bottom - 1);
+  expect(articles.top).toBeGreaterThanOrEqual(projects.bottom - 1);
+  for (const box of [cv, projects, articles]) {
+    expect(box.left).toBeGreaterThanOrEqual(-1);
+    expect(box.right).toBeLessThanOrEqual(375 + 1);
+  }
+  expect(overlapHorizontally(cv, projects)).toBe(true);
+  expect(overlapHorizontally(projects, articles)).toBe(true);
 });
 
-test.fixme("SITE-18: the CV section shows the name, headline, summary and links", () => {
-  // todo: implementation fills this in
+test("SITE-18: the CV section shows the name, headline, summary and links", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const section = cvSection(page);
+
+  await expect(section).toContainText(CV.name);
+  await expect(section).toContainText(CV.headline);
+  await expect(section).toContainText(CV.summary);
+  for (const { label, url } of CV.links) {
+    const link = section.getByRole("link", { name: label, exact: true });
+    await expect(link, label).toHaveCount(1);
+    expect(
+      await link.evaluate((anchor: HTMLAnchorElement) => anchor.href),
+      label,
+    ).toBe(new URL(url).href);
+  }
 });
 
-test.fixme('SITE-18: the CV section shows the roles newest first, with title, organisation, location and dates such as "Jan 2025 – Present" and "Apr 2022 – Jan 2025"', () => {
-  // todo: implementation fills this in
+test('SITE-18: the CV section shows the roles newest first, with title, organisation, location and dates such as "Jan 2025 – Present" and "Apr 2022 – Jan 2025"', async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const blocks = await roleBlocks(page);
+
+  const orders = blocks.map((block) => block.order);
+  expect(orders).toEqual(orders.toSorted((a, b) => a - b));
+  expect(new Set(orders).size).toBe(CV_ROLES.length);
+  CV_ROLES.forEach((role, index) => {
+    const text = blocks[index]?.text ?? "";
+    expect(text, role.title).toContain(role.title);
+    expect(text, role.title).toContain(role.organisation);
+    expect(text, role.title).toContain(role.location);
+    expect(text, role.title).toMatch(role.dates);
+  });
+  // Each role shows its own dates, not another role's.
+  expect(blocks[1]?.text).not.toMatch(/Present/);
+  expect(blocks[2]?.text).not.toMatch(/Present/);
 });
 
-test.fixme("SITE-18: each role shows its highlights and its skills as a list of tags", () => {
-  // todo: implementation fills this in
+test("SITE-18: each role shows its highlights and its skills as a list of tags", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const blocks = await roleBlocks(page);
+
+  CV_ROLES.forEach((role, index) => {
+    const block = blocks[index];
+    for (const highlight of role.highlights) {
+      expect(block?.text, role.title).toContain(highlight);
+    }
+    expect(block?.lists, `the skill tags of ${role.title}`).toContainEqual(
+      role.skills,
+    );
+  });
 });
 
-test.fixme("SITE-18: a role with a url links its organisation name there, and a role without one does not", () => {
-  // todo: implementation fills this in
+test("SITE-18: a role with a url links its organisation name there, and a role without one does not", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const blocks = await roleBlocks(page);
+
+  CV_ROLES.forEach((role, index) => {
+    const links = (blocks[index]?.links ?? []).filter(
+      (link) => link.text === role.organisation,
+    );
+    if (role.url === undefined) {
+      expect(links, role.organisation).toEqual([]);
+    } else {
+      expect(links, role.organisation).toEqual([
+        { text: role.organisation, href: role.url },
+      ]);
+    }
+  });
+  await expect(
+    cvSection(page).getByRole("link", { name: "Sample Co" }),
+  ).toHaveCount(0);
 });
 
-test.fixme("SITE-18: the CV section shows the education list and each skill group with its items", () => {
-  // todo: implementation fills this in
+test("SITE-18: the CV section shows the education list and each skill group with its items", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const section = cvSection(page);
+
+  const lists = await listsIn(section);
+  // Each group's items are a list shown after the group's name, with no
+  // other group name or role title between them.
+  const labelled = await listsUnderLabels(section, [
+    ...CV.skills.map((skill) => skill.group),
+    ...CV_ROLES.map((role) => role.title),
+  ]);
+
+  expect(lists, "the education list").toContainEqual([...CV.education]);
+  for (const skill of CV.skills) {
+    await expect(section).toContainText(skill.group);
+    expect(labelled, skill.group).toContainEqual({
+      label: skill.group,
+      items: [...skill.items],
+    });
+  }
 });
 
-test.fixme("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside the CV, starting level with its top, and Articles is below the CV", () => {
-  // todo: implementation fills this in
+test("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside the CV, starting level with its top, and Articles is below the CV", async ({
+  page,
+}) => {
+  const sections = await homeAt(page, 1280);
+
+  expectCvProjectsArticles(sections);
+  const [cv, projects, articles] = sections.map((section) => section.box);
+  if (cv === undefined || projects === undefined || articles === undefined) {
+    throw new Error("expected three sections");
+  }
+  // The CV and Articles share the main column, Articles below the CV.
+  expect(articles.top).toBeGreaterThanOrEqual(cv.bottom - 1);
+  expect(overlapHorizontally(cv, articles)).toBe(true);
+  // Projects is beside them, narrower, and starts level with the CV.
+  expect(overlapHorizontally(cv, projects)).toBe(false);
+  expect(overlapHorizontally(articles, projects)).toBe(false);
+  expect(projects.width).toBeLessThan(cv.width);
+  expect(Math.abs(projects.top - cv.top)).toBeLessThanOrEqual(4);
 });

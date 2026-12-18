@@ -4,7 +4,7 @@
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { defineCollection } from "astro:content";
-import { loadEntries } from "./content/index.ts";
+import { loadCv, loadEntries } from "./content/index.ts";
 
 /** CONTENT_DIR, or `content/` at the repo root. */
 const contentDir = (): string => {
@@ -31,4 +31,19 @@ const entries = defineCollection({
   },
 });
 
-export const collections = { entries };
+// The CV, cv.md at the top of CONTENT_DIR: one item, `cv`, or none when
+// there is no cv.md. A bad cv.md fails the build.
+const cv = defineCollection({
+  loader: {
+    name: "cv",
+    load: async (context) => {
+      const loaded = await loadCv(contentDir());
+      context.store.clear();
+      if (loaded !== undefined) {
+        context.store.set({ id: "cv", data: loaded });
+      }
+    },
+  },
+});
+
+export const collections = { entries, cv };
