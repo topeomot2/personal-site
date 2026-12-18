@@ -1,10 +1,11 @@
 // The sitemap: the home page, both lists and every published entry page
 // (SITE-15).
 import type { APIRoute } from "astro";
-import { entryPath, fullAddress, published } from "../site/entries.ts";
+import { entryPath, fullAddress, published, siteFor } from "../site/entries.ts";
 import { escapeXml } from "../site/xml.ts";
 
-export const GET: APIRoute = async ({ site }) => {
+export const GET: APIRoute = async (context) => {
+  const site = siteFor(context.site, context.url);
   const entries = await published();
   const paths = [
     "/",

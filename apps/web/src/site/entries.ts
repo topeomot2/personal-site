@@ -32,6 +32,17 @@ export const siteURL = (site: URL | undefined): URL => {
   return site;
 };
 
+/**
+ * The address full links use: SITE_URL, or under `astro dev` with no
+ * SITE_URL, the dev server's own address (taken from the request), so pages
+ * open locally. A build still needs SITE_URL.
+ */
+export const siteFor = (
+  site: URL | undefined,
+  request: URL,
+  dev: boolean = import.meta.env.DEV,
+): URL | undefined => site ?? (dev ? new URL("/", request) : undefined);
+
 /** The full address of a path on the site. */
 export const fullAddress = (site: URL | undefined, path: string): string =>
   new URL(path, siteURL(site)).href;

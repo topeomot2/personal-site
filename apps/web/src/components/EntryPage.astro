@@ -5,14 +5,19 @@
 // services they point to: they are plain links.
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
-import { entryPath, fullAddress, shownDate } from "../site/entries.ts";
+import {
+  entryPath,
+  fullAddress,
+  shownDate,
+  siteFor,
+} from "../site/entries.ts";
 import type { Published } from "../site/entries.ts";
 
 type Props = Published;
 
 const { entry, item } = Astro.props;
 const { Content } = await render(item);
-const url = fullAddress(Astro.site, entryPath(entry));
+const url = fullAddress(siteFor(Astro.site, Astro.url), entryPath(entry));
 const encodedURL = encodeURIComponent(url);
 const encodedTitle = encodeURIComponent(entry.title);
 const shareLinks = [
