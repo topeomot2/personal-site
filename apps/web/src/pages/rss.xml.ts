@@ -1,9 +1,16 @@
 // The RSS 2.0 feed of published articles, newest first (SITE-14).
 import type { APIRoute } from "astro";
-import { dateOf, entryPath, fullAddress, published } from "../site/entries.ts";
+import {
+  dateOf,
+  entryPath,
+  fullAddress,
+  published,
+  siteFor,
+} from "../site/entries.ts";
 import { escapeXml } from "../site/xml.ts";
 
-export const GET: APIRoute = async ({ site }) => {
+export const GET: APIRoute = async (context) => {
+  const site = siteFor(context.site, context.url);
   const articles = await published("article");
   const items = articles.map(({ entry }) => {
     const link = fullAddress(site, entryPath(entry));
