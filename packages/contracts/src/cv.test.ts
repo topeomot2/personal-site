@@ -98,3 +98,113 @@ describe("CvFrontMatterSchema", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("MonthSchema anchors", () => {
+  it.each(["x2025-01", "12025-01"])(
+    "CONTENT-13: rejects the month %j with text before it",
+    (month) => {
+      expect(MonthSchema.safeParse(month).success).toBe(false);
+    },
+  );
+});
+
+/** A CV with one text field set, found by its path in the object. */
+type Place = (value: unknown) => unknown;
+
+const link = { label: "GitHub", url: "https://github.com/ada-example" };
+const group = { group: "Languages", items: ["TypeScript"] };
+
+/** Every trimmed, length-limited text field of a CV, with its maximum. */
+const textFields: readonly [string, number, Place][] = [
+  ["name", 120, (v) => ({ ...cv, name: v })],
+  ["headline", 160, (v) => ({ ...cv, headline: v })],
+  ["location", 120, (v) => ({ ...cv, location: v })],
+  ["summary", 1200, (v) => ({ ...cv, summary: v })],
+  ["education item", 200, (v) => ({ ...cv, education: [v] })],
+  ["role title", 120, (v) => ({ ...cv, roles: [{ ...role, title: v }] })],
+  [
+    "role organisation",
+    120,
+    (v) => ({ ...cv, roles: [{ ...role, organisation: v }] }),
+  ],
+  ["role location", 120, (v) => ({ ...cv, roles: [{ ...role, location: v }] })],
+  ["role about", 300, (v) => ({ ...cv, roles: [{ ...role, about: v }] })],
+  [
+    "role highlight",
+    300,
+    (v) => ({ ...cv, roles: [{ ...role, highlights: [v] }] }),
+  ],
+  ["role skill", 60, (v) => ({ ...cv, roles: [{ ...role, skills: [v] }] })],
+  ["link label", 40, (v) => ({ ...cv, links: [{ ...link, label: v }] })],
+  [
+    "skill group name",
+    40,
+    (v) => ({ ...cv, skills: [{ ...group, group: v }] }),
+  ],
+  [
+    "skill group item",
+    60,
+    (v) => ({ ...cv, skills: [{ ...group, items: [v] }] }),
+  ],
+];
+
+describe("CvFrontMatterSchema text fields", () => {
+  it.each(textFields)("CONTENT-13: trims the %s", (_field, _max, place) => {
+    const parsed = CvFrontMatterSchema.parse(place("  Kept  "));
+
+    expect(parsed).toEqual(CvFrontMatterSchema.parse(place("Kept")));
+  });
+
+  it.each(textFields)(
+    "CONTENT-13: rejects a blank %s",
+    (_field, _max, place) => {
+      expect(CvFrontMatterSchema.safeParse(place("   ")).success).toBe(false);
+    },
+  );
+
+  it.each(textFields)(
+    "CONTENT-13: accepts a %s of %i characters, and rejects one more",
+    (_field, max, place) => {
+      expect(
+        CvFrontMatterSchema.safeParse(place("a".repeat(max))).success,
+      ).toBe(true);
+      expect(
+        CvFrontMatterSchema.safeParse(place("a".repeat(max + 1))).success,
+      ).toBe(false);
+    },
+  );
+});
+
+describe("CvFrontMatterSchema links and skill groups", () => {
+  it("CONTENT-13: keeps a link's label and url", () => {
+    expect(CvFrontMatterSchema.parse({ ...cv, links: [link] }).links).toEqual([
+      link,
+    ]);
+  });
+
+  it.each([
+    ["no label", { url: link.url }],
+    ["no url", { label: link.label }],
+    ["a url that is not a URL", { ...link, url: "github" }],
+    ["a field it does not know", { ...link, icon: "gh" }],
+  ])("CONTENT-13: rejects a link with %s", (_why, bad) => {
+    expect(CvFrontMatterSchema.safeParse({ ...cv, links: [bad] }).success).toBe(
+      false,
+    );
+  });
+
+  it("CONTENT-13: keeps a skill group's name and items", () => {
+    expect(
+      CvFrontMatterSchema.parse({ ...cv, skills: [group] }).skills,
+    ).toEqual([group]);
+  });
+
+  it.each([
+    ["no name", { items: group.items }],
+    ["a field it does not know", { ...group, level: "expert" }],
+  ])("CONTENT-13: rejects a skill group with %s", (_why, bad) => {
+    expect(
+      CvFrontMatterSchema.safeParse({ ...cv, skills: [bad] }).success,
+    ).toBe(false);
+  });
+});
