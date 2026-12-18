@@ -39,8 +39,15 @@ const projects = (await published("project")).slice(0, LATEST_PROJECTS);
   .home,
   .sidebar {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     align-content: start;
+  }
+
+  /* A long unbroken word in a title or summary wraps instead of pushing
+     the narrow sidebar past the edge of the page. */
+  .sidebar {
+    overflow-wrap: anywhere;
   }
 
   .home :global(section) > :global(:first-child) {
