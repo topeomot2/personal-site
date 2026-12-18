@@ -1,7 +1,7 @@
 ---
 id: SITE
 status: approved
-issue: 9 # SITE-1 to SITE-16 were approved on #1
+issue: 14 # SITE-1 to SITE-16 were approved on #1, SITE-17 to SITE-21 on #9
 contracts: [EntryFrontMatter, Entry, CvFrontMatter]
 ---
 
@@ -53,12 +53,9 @@ from their own fixture entries.
 - **Then** they see the three projects, newest first, each with its title,
   date and summary, linked to its page; the article is not listed
 
-### SITE-5: The home page shows the latest of each
+### ~~SITE-5: The home page shows the latest of each~~
 
-- **Given** seven published articles and seven published projects
-- **When** a visitor opens `/`
-- **Then** they see the five newest articles and the five newest projects,
-  each linked to its page, and links to `/articles/` and `/projects/`
+Replaced by SITE-22 (spec issue #14).
 
 ### SITE-6: Every page links to the main sections
 
@@ -155,11 +152,15 @@ from their own fixture entries.
 
 Temitope wants their CV on the front of the site, so a visitor sees their
 experience straight away, next to their work. In order of importance the
-home page shows the **CV**, then **Projects**, then **Articles**. On wide
-screens the CV and then the articles fill the main column, and the
-projects sit in a sidebar beside them. SITE-5 (the five newest
-articles and projects, with their "All ..." links) still holds; these
-requirements add the CV and fix the order.
+home page shows the **CV**, then **Projects**, then **Articles**.
+
+Temitope wants the CV alone in the main column of the home page. The
+sidebar holds both lists: the latest projects, then the latest articles,
+cut down to the two newest articles with a link to all of them (spec
+issue #14). SITE-17 (reading order CV, Projects, Articles, stacked on a
+narrow screen) and SITE-18 (the CV content) stay as they are. SITE-5,
+SITE-20 and SITE-21 are replaced by SITE-22, SITE-24 and SITE-23, keeping
+their IDs struck through so old references still make sense.
 
 The CV is `content/cv.md`, read by the content module
 (`specs/modules/content.md`, CONTENT-13 and CONTENT-14).
@@ -191,21 +192,37 @@ The CV is `content/cv.md`, read by the content module
 
 Removed before approval: the owner wants no CV download (2026-12-18).
 
-### SITE-20: The home page still works with no CV
+### ~~SITE-20: The home page still works with no CV~~
 
-- **Given** no CV content
+Replaced by SITE-24.
+
+### ~~SITE-21: On wide screens, Projects is a sidebar beside the CV~~
+
+Replaced by SITE-23.
+
+### SITE-22: The home page shows the five newest projects and the two newest articles
+
+- **Given** seven published projects and seven published articles
 - **When** a visitor opens `/`
-- **Then** the page shows Articles in the main column and Projects in the
-  sidebar (stacked Projects then Articles on a narrow screen), with no
-  empty CV section
+- **Then** they see the five newest projects and the two newest articles,
+  newest first, each linked to its page, with a link to `/projects/`
+  after the projects and an "All articles" link to `/articles/` after the
+  articles
 
-### SITE-21: On wide screens, Projects is a sidebar beside the CV
+### SITE-23: On wide screens, the sidebar holds Projects then Articles beside the CV
 
 - **Given** published projects, published articles and a CV
 - **When** a visitor opens `/` in a window 1280 px wide
-- **Then** the CV and the latest articles are in the main column, the
-  articles below the CV, and the latest projects are in a narrower column
-  beside them, starting level with the top of the CV
+- **Then** the CV is alone in the main column; the latest projects and,
+  below them, the latest articles are in a narrower column beside it,
+  starting level with the top of the CV
+
+### SITE-24: The home page still works with no CV
+
+- **Given** no CV content
+- **When** a visitor opens `/`
+- **Then** the page shows the latest projects then the latest articles
+  (as in SITE-22), with no empty CV section and no empty column
 
 ### Design and quality
 
@@ -219,7 +236,8 @@ layout patterns only: each role as a row with its date range in its own
 narrow column beside the title, organisation, highlights and skill tags
 (checked against the live site on 2026-12-18). Unlike that site, there is
 no sticky intro column: the name, headline and links open the CV section,
-and the side column holds Projects instead (SITE-21). Colours, type, copy
+and the side column holds Projects and then Articles instead (SITE-23).
+The sidebar now styles two lists (spec issue #14). Colours, type, copy
 and branding come from this site's own design system, not from that site.
 
 These are design and review tools, not tests: the requirements above stay
@@ -231,6 +249,8 @@ turned off (existing safeguard).
 - A separate `/cv/` page and a header link to it (owner decision, 2026-12-18).
 - A CV download (SITE-19, removed).
 - Changes to the article and project pages for the CV.
+- Changing the `/articles/` and `/projects/` pages (spec issue #14).
+- The number of projects on the home page (stays five).
 - Special links between articles and projects: links are ordinary
   Markdown links in the body.
 - Comments, newsletter, search, analytics, tag pages, pagination.

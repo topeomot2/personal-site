@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Helpers for the home page tests (SITE-17, SITE-20, SITE-21), shared by
+// Helpers for the home page tests (SITE-17, SITE-23, SITE-24), shared by
 // site.spec.ts and no-cv.spec.ts. They read the page only through what a
 // browser shows: elements, their text, links and where they are drawn.
 
@@ -70,6 +70,75 @@ export const linksTo = (
   kind: "articles" | "projects",
 ): boolean =>
   section.linkPaths.some((path) => new RegExp(`^/${kind}/[^/]+/$`).test(path));
+
+/** A link in `main`, as a visitor sees it. */
+export interface MainLink {
+  /** Its text, whitespace collapsed. */
+  text: string;
+  /** The path the browser would go to. */
+  path: string;
+}
+
+/** Every link in `main`, in reading (document) order. */
+export const mainLinks = (page: Page): Promise<MainLink[]> =>
+  page
+    .getByRole("main")
+    .getByRole("link")
+    .evaluateAll((links: HTMLAnchorElement[]) =>
+      links.map((link) => ({
+        text: link.textContent.replace(/\s+/g, " ").trim(),
+        path: new URL(link.href).pathname,
+      })),
+    );
+
+/**
+ * The paths of the entry pages of one kind that `links` point to, in
+ * order. A second link to the same page right after the first counts once.
+ */
+export const entryPaths = (
+  links: readonly MainLink[],
+  kind: "articles" | "projects",
+): string[] =>
+  links
+    .map((link) => link.path)
+    .filter((path) => new RegExp(`^/${kind}/[^/]+/$`).test(path))
+    .filter((path, index, paths) => paths[index - 1] !== path);
+
+/**
+ * The place in `links` of the last link to an entry page of one kind
+ * (-1 if there is none).
+ */
+export const lastEntryLinkAt = (
+  links: readonly MainLink[],
+  kind: "articles" | "projects",
+): number =>
+  links.findLastIndex((link) =>
+    new RegExp(`^/${kind}/[^/]+/$`).test(link.path),
+  );
+
+/**
+ * The left and right edges of the space `main` gives its content: its
+ * box less its border and padding.
+ */
+export const mainContentEdges = (
+  page: Page,
+): Promise<{ left: number; right: number }> =>
+  page.getByRole("main").evaluate((main) => {
+    const rect = main.getBoundingClientRect();
+    const style = getComputedStyle(main);
+    const px = (value: string): number => Number.parseFloat(value) || 0;
+    const left =
+      rect.left +
+      window.scrollX +
+      px(style.borderLeftWidth) +
+      px(style.paddingLeft);
+    const right =
+      rect.right +
+      window.scrollX -
+      px(style.borderRightWidth) -
+      px(style.paddingRight);
+    return { left, right };
+  });
 
 /** True when two boxes share some horizontal space. */
 export const overlapHorizontally = (a: Box, b: Box): boolean =>

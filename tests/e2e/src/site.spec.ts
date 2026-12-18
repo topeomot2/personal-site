@@ -3,7 +3,10 @@ import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 import {
   blocksFor,
+  entryPaths,
   homeSections,
+  lastEntryLinkAt,
+  mainLinks,
   linksTo,
   listsIn,
   listsUnderLabels,
@@ -385,26 +388,80 @@ test("SITE-4: the projects page lists published projects, newest first", async (
   await expectListPage(page, "projects", PROJECTS, ARTICLES);
 });
 
-test("SITE-5: the home page shows the latest of each", async ({ page }) => {
-  const newestArticles = ARTICLES.slice(0, 5).map(articlePath);
-  const newestProjects = PROJECTS.slice(0, 5).map(projectPath);
+test("SITE-22: the home page shows the five newest projects and the two newest articles, newest first, each linked to its page", async ({
+  page,
+}) => {
+  const newestProjects = PROJECTS.slice(0, 5);
+  const newestArticles = ARTICLES.slice(0, 2);
 
   const response = await page.goto("/");
 
   expect(response?.status()).toBe(200);
-  expect((await entryLinkPaths(page, "articles")).toSorted()).toEqual(
-    newestArticles.toSorted(),
+  const links = await mainLinks(page);
+  expect(entryPaths(links, "projects")).toEqual(
+    newestProjects.map(projectPath),
   );
-  expect((await entryLinkPaths(page, "projects")).toSorted()).toEqual(
-    newestProjects.toSorted(),
+  expect(entryPaths(links, "articles")).toEqual(
+    newestArticles.map(articlePath),
   );
-  const mainLinks = await page
-    .getByRole("main")
-    .getByRole("link")
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  const mainPaths = mainLinks.map(pathOf);
-  expect(mainPaths).toContain("/articles/");
-  expect(mainPaths).toContain("/projects/");
+  const main = page.getByRole("main");
+  for (const [entry, path] of [
+    ...newestProjects.map((entry) => [entry, projectPath(entry)] as const),
+    ...newestArticles.map((entry) => [entry, articlePath(entry)] as const),
+  ]) {
+    const link = main.getByRole("link", { name: entry.title, exact: true });
+    await expect(link, entry.title).toHaveCount(1);
+    await expect(link, entry.title).toBeVisible();
+    expect(
+      await link.evaluate((anchor: HTMLAnchorElement) => anchor.href),
+      entry.title,
+    ).toBe(new URL(path, page.url()).href);
+  }
+  for (const older of [...PROJECTS.slice(5), ...ARTICLES.slice(2)]) {
+    await expect(main.getByText(older.title), older.title).toHaveCount(0);
+  }
+});
+
+test('SITE-22: the home page has a link to /projects/ after the projects and an "All articles" link to /articles/ after the articles', async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const links = await mainLinks(page);
+
+  const lastProject = lastEntryLinkAt(links, "projects");
+  const lastArticle = lastEntryLinkAt(links, "articles");
+  expect(lastProject, "a project link").toBeGreaterThanOrEqual(0);
+  expect(lastArticle, "an article link").toBeGreaterThanOrEqual(0);
+  const allProjects = links.findIndex(
+    (link, index) => index > lastProject && link.path === "/projects/",
+  );
+  expect(allProjects, "a link to /projects/ after the projects").toBe(
+    lastProject + 1,
+  );
+  const allArticles = links.findIndex(
+    (link, index) => index > lastArticle && link.path === "/articles/",
+  );
+  expect(allArticles, "a link to /articles/ after the articles").toBe(
+    lastArticle + 1,
+  );
+  expect(links[allArticles]?.text).toBe("All articles");
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "All articles" }),
+  ).toHaveCount(1);
+  // Both stay on the site the visitor opened: same origin, not only path.
+  const anchors = page.getByRole("main").getByRole("link");
+  for (const [index, path] of [
+    [allProjects, "/projects/"],
+    [allArticles, "/articles/"],
+  ] as const) {
+    expect(
+      await anchors
+        .nth(index)
+        .evaluate((anchor: HTMLAnchorElement) => anchor.href),
+      `${path} on this site`,
+    ).toBe(new URL(path, page.url()).href);
+  }
 });
 
 test("SITE-6: every page links to the main sections", async ({ page }) => {
@@ -765,11 +822,10 @@ test('SITE-16: an unknown address shows a "not found" page', async ({
   expect(resolved).toContain(new URL("/", page.url()).href);
 });
 
-// The CV on the home page (SITE-17 to SITE-21, spec issue #9). These run
-// against src/fixtures/content/ with a cv.md that implementation adds
-// there (a cv.md before the content module reads it would fail the
-// build). SITE-17 is the tracer bullet for the CV. SITE-20, the home page
-// with no CV, is in no-cv.spec.ts, against src/fixtures/content-no-cv/.
+// The CV on the home page (SITE-17 and SITE-18, spec issue #9; SITE-22
+// and SITE-23, spec issue #14). These run against src/fixtures/content/,
+// which has a cv.md. SITE-24, the home page with no CV, is in
+// no-cv.spec.ts, against src/fixtures/content-no-cv/.
 
 /** A role in the fixture cv.md, with its dates as SITE-18 shows them. */
 interface FixtureRole {
@@ -896,7 +952,7 @@ test("SITE-17: the home page shows the CV, then Projects, then Articles", async 
     expect.arrayContaining(PROJECTS.slice(0, 5).map(projectPath)),
   );
   expect(sections[2]?.linkPaths).toEqual(
-    expect.arrayContaining(ARTICLES.slice(0, 5).map(articlePath)),
+    expect.arrayContaining(ARTICLES.slice(0, 2).map(articlePath)),
   );
 });
 
@@ -1028,7 +1084,7 @@ test("SITE-18: the CV section shows the education list and each skill group with
   }
 });
 
-test("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside the CV, starting level with its top, and Articles is below the CV", async ({
+test("SITE-23: on wide screens (1280 px), the CV is alone in the main column, and Projects then Articles are in a narrower sidebar beside it, starting level with the top of the CV", async ({
   page,
 }) => {
   const sections = await homeAt(page, 1280);
@@ -1038,12 +1094,14 @@ test("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside 
   if (cv === undefined || projects === undefined || articles === undefined) {
     throw new Error("expected three sections");
   }
-  // The CV and Articles share the main column, Articles below the CV.
-  expect(articles.top).toBeGreaterThanOrEqual(cv.bottom - 1);
-  expect(overlapHorizontally(cv, articles)).toBe(true);
-  // Projects is beside them, narrower, and starts level with the CV.
+  // The CV is alone in its column: nothing else is above or below it.
   expect(overlapHorizontally(cv, projects)).toBe(false);
-  expect(overlapHorizontally(articles, projects)).toBe(false);
+  expect(overlapHorizontally(cv, articles)).toBe(false);
+  // Projects and Articles share the sidebar, Articles below Projects.
+  expect(overlapHorizontally(projects, articles)).toBe(true);
+  expect(articles.top).toBeGreaterThanOrEqual(projects.bottom - 1);
+  // The sidebar is narrower than the CV and starts level with it.
   expect(projects.width).toBeLessThan(cv.width);
+  expect(articles.width).toBeLessThan(cv.width);
   expect(Math.abs(projects.top - cv.top)).toBeLessThanOrEqual(4);
 });
