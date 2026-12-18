@@ -85,6 +85,45 @@ export const listsIn = (root: Locator): Promise<string[][]> =>
     ),
   );
 
+/**
+ * For each list inside `root`, its items and the last of `labels` shown
+ * before it in reading order (`null` if none is). A label is shown where
+ * the deepest element holding its text sits.
+ */
+export const listsUnderLabels = (
+  root: Locator,
+  labels: readonly string[],
+): Promise<{ label: string | null; items: string[] }[]> =>
+  root.evaluate((rootElement, labels) => {
+    const clean = (text: string | null): string =>
+      (text ?? "").replace(/\s+/g, " ").trim();
+    const elements = [...rootElement.querySelectorAll("*")];
+    const shownAt = labels.flatMap((label) => {
+      const at = elements.findIndex(
+        (element) =>
+          clean(element.textContent).includes(label) &&
+          ![...element.children].some((child) =>
+            clean(child.textContent).includes(label),
+          ),
+      );
+      return at === -1 ? [] : [{ label, at }];
+    });
+    return elements.flatMap((list, at) => {
+      if (!list.matches("ul, ol, [role='list']")) return [];
+      const before = shownAt
+        .filter((shown) => shown.at < at)
+        .toSorted((a, b) => b.at - a.at);
+      return [
+        {
+          label: before[0]?.label ?? null,
+          items: [
+            ...list.querySelectorAll(":scope > li, :scope > [role='listitem']"),
+          ].map((item) => clean(item.textContent)),
+        },
+      ];
+    });
+  }, labels);
+
 /** What a visitor sees of one block of the page (a role, a skill group). */
 export interface Block {
   /** Its text, whitespace collapsed. */

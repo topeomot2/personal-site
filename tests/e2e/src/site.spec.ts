@@ -6,6 +6,7 @@ import {
   homeSections,
   linksTo,
   listsIn,
+  listsUnderLabels,
   overlapHorizontally,
   type Block,
   type HomeSection,
@@ -1010,18 +1011,21 @@ test("SITE-18: the CV section shows the education list and each skill group with
   const section = cvSection(page);
 
   const lists = await listsIn(section);
-  const groups = await blocksFor(
-    section,
-    CV.skills.map((skill) => skill.group),
-  );
+  // Each group's items are a list shown after the group's name, with no
+  // other group name or role title between them.
+  const labelled = await listsUnderLabels(section, [
+    ...CV.skills.map((skill) => skill.group),
+    ...CV_ROLES.map((role) => role.title),
+  ]);
 
   expect(lists, "the education list").toContainEqual([...CV.education]);
-  CV.skills.forEach((skill, index) => {
-    const group = groups[index];
-    expect(group, skill.group).not.toBeNull();
-    expect(group?.text, skill.group).toContain(skill.group);
-    expect(group?.lists, skill.group).toContainEqual([...skill.items]);
-  });
+  for (const skill of CV.skills) {
+    await expect(section).toContainText(skill.group);
+    expect(labelled, skill.group).toContainEqual({
+      label: skill.group,
+      items: [...skill.items],
+    });
+  }
 });
 
 test("SITE-21: on wide screens (1280 px), Projects is a narrower sidebar beside the CV, starting level with its top, and Articles is below the CV", async ({
