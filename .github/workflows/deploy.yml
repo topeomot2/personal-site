@@ -54,7 +54,7 @@ jobs:
       - name: Publish
         run: >-
           pnpm --package=netlify-cli@27.31.0 dlx netlify deploy
-          --prod --no-build --dir apps/web/dist
+          --prod --no-build --filter @repo/web --dir apps/web/dist
           --message "${{ github.event.workflow_run.head_sha || github.sha }}"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
