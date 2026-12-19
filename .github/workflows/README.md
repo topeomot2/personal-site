@@ -22,3 +22,9 @@ The callers pass every secret (`secrets: inherit`): `FACTORY_BUILDER_APP_ID`,
 `FACTORY_BUILDER_PRIVATE_KEY`, `FACTORY_REVIEWER_APP_ID`,
 `FACTORY_REVIEWER_PRIVATE_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` and
 `OPENAI_API_KEY`.
+
+**Project only: `deploy.yml`.** Publishes the site to Netlify after CI
+passes on `main` (or by hand from the Actions tab). It builds `apps/web`
+and uploads `apps/web/dist` with the Netlify CLI, so Netlify runs no build
+of its own. It needs the secrets `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID`,
+and the variable `SITE_URL` (the site's public address).
