@@ -53,7 +53,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
       - name: Publish
         run: >-
-          pnpm dlx netlify-cli@27.31.0 deploy
+          pnpm --package=netlify-cli@27.31.0 dlx netlify deploy
           --prod --no-build --dir apps/web/dist
           --message "${{ github.event.workflow_run.head_sha || github.sha }}"
         env:
