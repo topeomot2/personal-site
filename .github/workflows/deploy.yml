@@ -1,0 +1,61 @@
+name: Deploy
+
+# Builds the site (apps/web) and publishes it to Netlify. It runs after CI
+# passes on main, so only a green main goes live. It can also be run by
+# hand from the Actions tab, on main only.
+#
+# Needs, in the repo's settings (Secrets and variables > Actions):
+# - secret NETLIFY_AUTH_TOKEN: a Netlify personal access token
+# - secret NETLIFY_SITE_ID: the Netlify project's ID
+# - variable SITE_URL: the site's public address, such as
+#   https://example.netlify.app (a build fails without it)
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and a newer main never waits behind an older one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Netlify
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit CI just passed, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @repo/web exec astro build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Publish
+        run: >-
+          pnpm dlx netlify-cli@27.31.0 deploy
+          --prod --no-build --dir apps/web/dist
+          --message "${{ github.event.workflow_run.head_sha || github.sha }}"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
