@@ -262,7 +262,7 @@ News), `brand-reddit`, `mail`, `link` (Copy link), `share-2` (Share) and
 `check` (copied). They use the site's own colours, not each service's
 brand colour.
 
-### SITE-25: The share row shows icons, each with its name [draft]
+### SITE-25: The share row shows icons, each with its name
 
 - **Given** a published article and a published project
 - **When** a visitor opens either page
@@ -274,7 +274,7 @@ brand colour.
   - shows that name as a tooltip when the pointer is over it or it has
     keyboard focus
 
-### SITE-26: The copy icon shows whether the copy worked [draft]
+### SITE-26: The copy icon shows whether the copy worked
 
 - **Given** an entry page
 - **When** a visitor presses the "Copy link" icon
