@@ -84,5 +84,5 @@ In [part 2](/articles/how-the-agents-in-my-typescript-factory-work/), I explain 
 
 ## Links
 
-- Part 2: [How the agents in my TypeScript factory work, and why they don't run on my computer](/articles/how-the-agents-in-my-typescript-factory-work/)
+- Part 2: [How the agents in TypeScript Factory work](/articles/how-the-agents-in-my-typescript-factory-work/)
 - The factory on GitHub: [topeomot2/tx-factory](https://github.com/topeomot2/tx-factory)
