@@ -1,7 +1,7 @@
 ---
 id: SITE
 status: approved
-issue: 14 # SITE-1 to SITE-16 were approved on #1, SITE-17 to SITE-21 on #9
+issue: 14 # SITE-1 to SITE-16 were approved on #1, SITE-17 to SITE-21 on #9; SITE-25 and SITE-26 are drafted on #21
 contracts: [EntryFrontMatter, Entry, CvFrontMatter]
 ---
 
@@ -244,6 +244,46 @@ These are design and review tools, not tests: the requirements above stay
 the only things the E2E tests check. Pages still work with JavaScript
 turned off (existing safeguard).
 
+## Share icons
+
+Temitope wants the share links on article and project pages shown as
+icons instead of the words "LinkedIn", "X", "Bluesky" and so on, and an
+icon that gives the visitor the page's address to share anywhere else
+(spec issue #21). That last one is the "Copy link" button, kept and shown
+as an icon.
+
+SITE-10 (the links, their order and their addresses), SITE-11 ("Copy
+link") and SITE-12 ("Share") stay as they are: only how they look changes.
+Their accessible names stay the same, so their tests keep passing.
+
+The icons come from `astro-icon` with the `@iconify-json/tabler` icon set:
+`brand-linkedin`, `brand-x`, `brand-bluesky`, `brand-ycombinator` (Hacker
+News), `brand-reddit`, `mail`, `link` (Copy link), `share-2` (Share) and
+`check` (copied). They use the site's own colours, not each service's
+brand colour.
+
+### SITE-25: The share row shows icons, each with its name
+
+- **Given** a published article and a published project
+- **When** a visitor opens either page
+- **Then** the "Share" area has one row with an icon for each of LinkedIn,
+  X, Bluesky, Hacker News, Reddit, Email and "Copy link", in that order,
+  followed by "Share" where the browser supports it (SITE-12). Each one:
+  - shows an SVG icon and no visible text
+  - has its name (such as "Hacker News") as its accessible name
+  - shows that name as a tooltip when the pointer is over it or it has
+    keyboard focus
+
+### SITE-26: The copy icon shows whether the copy worked
+
+- **Given** an entry page
+- **When** a visitor presses the "Copy link" icon
+- **Then** its icon changes to a tick and its name to "Link copied" for
+  about 2 seconds, and then both change back. If the browser refuses the
+  copy, its name changes to "Copy failed", and a text field with the
+  page's full address appears, already selected, so the visitor can copy
+  it by hand
+
 ## Out of scope
 
 - A separate `/cv/` page and a header link to it (owner decision, 2026-12-18).
@@ -256,6 +296,10 @@ turned off (existing safeguard).
 - Comments, newsletter, search, analytics, tag pages, pagination.
 - Images beyond what Markdown already allows.
 - Hosting and deployment (a later spec).
+- Adding or removing a share service, or changing a share address (spec
+  issue #21).
+- Icons anywhere but the share row, such as the header or the CV's links
+  (spec issue #21).
 - The visual design: it follows the frontend-design skill (and, for the
   home page, the design system above) and is checked in review, not by
   these tests.
@@ -267,6 +311,13 @@ turned off (existing safeguard).
   checks it.
 - Pages work with JavaScript turned off, except "Copy link" and "Share":
   the site is meant to be plain HTML, which review checks across all pages.
+- The share icons are part of the page's own HTML: no icon font, no script
+  and no request to another site. A test can check one page, but not that
+  later changes keep it so; review checks it.
+- The share icons are easy to see in light and dark mode, have a visible
+  focus outline, and are at least 24 by 24 px to press. Review checks the
+  look.
+- The six share links still work with JavaScript turned off.
 
 ## Open questions
 

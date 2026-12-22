@@ -1,9 +1,9 @@
 ---
 // One entry's own page: its title, date, tags and rendered body (SITE-1,
-// SITE-2, SITE-8, SITE-9), its share links and buttons (SITE-10..12) and
-// its link preview (SITE-13). The share links load nothing from the
-// services they point to: they are plain links.
+// SITE-2, SITE-8, SITE-9), its share row (SITE-10..12, SITE-25, SITE-26,
+// in ShareRow) and its link preview (SITE-13).
 import { render } from "astro:content";
+import ShareRow from "./ShareRow.astro";
 import Base from "../layouts/Base.astro";
 import {
   entryPath,
@@ -18,31 +18,6 @@ type Props = Published;
 const { entry, item } = Astro.props;
 const { Content } = await render(item);
 const url = fullAddress(siteFor(Astro.site, Astro.url), entryPath(entry));
-const encodedURL = encodeURIComponent(url);
-const encodedTitle = encodeURIComponent(entry.title);
-const shareLinks = [
-  {
-    name: "LinkedIn",
-    href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedURL}`,
-  },
-  {
-    name: "X",
-    href: `https://x.com/intent/post?url=${encodedURL}&text=${encodedTitle}`,
-  },
-  {
-    name: "Bluesky",
-    href: `https://bsky.app/intent/compose?text=${encodedTitle}%20${encodedURL}`,
-  },
-  {
-    name: "Hacker News",
-    href: `https://news.ycombinator.com/submitlink?u=${encodedURL}&t=${encodedTitle}`,
-  },
-  {
-    name: "Reddit",
-    href: `https://www.reddit.com/submit?url=${encodedURL}&title=${encodedTitle}`,
-  },
-];
-const emailHref = `mailto:?subject=${encodedTitle}&body=${encodedURL}`;
 ---
 
 <Base
@@ -64,96 +39,8 @@ const emailHref = `mailto:?subject=${encodedTitle}&body=${encodedURL}`;
     <Content />
   </article>
 
-  <aside class="share" aria-label="Share">
-    <ul>
-      {
-        shareLinks.map((link) => (
-          <li>
-            <a href={link.href} target="_blank" rel="noopener noreferrer">
-              {link.name}
-            </a>
-          </li>
-        ))
-      }
-      <li><a href={emailHref}>Email</a></li>
-    </ul>
-    <button type="button" data-copy-link={url}>Copy link</button>
-    <label data-copy-fallback hidden>
-      Copy this address:
-      <input type="text" value={url} readonly />
-    </label>
-    <button
-      type="button"
-      data-share-title={entry.title}
-      data-share-url={url}
-      hidden>Share</button
-    >
-  </aside>
+  <ShareRow url={url} title={entry.title} />
 </Base>
-
-<script>
-  // "Copy link" (SITE-11) and "Share" (SITE-12): the only parts of the
-  // site that need JavaScript.
-  const COPIED_FOR_MS = 2000;
-
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "button[data-copy-link]",
-  )) {
-    const fallback = button.parentElement?.querySelector<HTMLLabelElement>(
-      "label[data-copy-fallback]",
-    );
-    // The browser has no clipboard or refuses to write to it: say so, and
-    // show the address selected so the visitor can copy it by hand.
-    const copyFailed = (): void => {
-      button.textContent = "Copy failed";
-      if (fallback) {
-        fallback.hidden = false;
-        fallback.querySelector("input")?.select();
-      }
-    };
-    // One reset per button: a second copy restarts the confirmation instead
-    // of being cut short by the first copy's reset.
-    let reset: ReturnType<typeof setTimeout> | undefined;
-    button.addEventListener("click", () => {
-      const url = button.dataset["copyLink"] ?? "";
-      let copying: Promise<void>;
-      try {
-        copying = navigator.clipboard.writeText(url);
-      } catch {
-        copyFailed();
-        return;
-      }
-      copying.then(
-        () => {
-          button.textContent = "Link copied";
-          clearTimeout(reset);
-          reset = setTimeout(() => {
-            button.textContent = "Copy link";
-          }, COPIED_FOR_MS);
-        },
-        copyFailed,
-      );
-    });
-  }
-
-  if ("share" in navigator) {
-    for (const button of document.querySelectorAll<HTMLButtonElement>(
-      "button[data-share-url]",
-    )) {
-      button.hidden = false;
-      button.addEventListener("click", () => {
-        navigator
-          .share({
-            title: button.dataset["shareTitle"] ?? "",
-            url: button.dataset["shareUrl"] ?? "",
-          })
-          .catch(() => {
-            // The visitor closed the share menu: nothing to do.
-          });
-      });
-    }
-  }
-</script>
 
 <style>
   .tags {
@@ -171,29 +58,5 @@ const emailHref = `mailto:?subject=${encodedTitle}&body=${encodedURL}`;
     padding: 0.1rem 0.6rem;
     border: 1px solid var(--rule);
     border-radius: 999px;
-  }
-
-  .share {
-    margin-top: 3rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--rule);
-    font-family: system-ui, sans-serif;
-    font-size: 0.9rem;
-  }
-
-  .share ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 0;
-    margin: 0 0 1rem;
-    list-style: none;
-  }
-
-  .share button {
-    margin-right: 0.5rem;
-    padding: 0.35rem 0.9rem;
-    font: inherit;
-    cursor: pointer;
   }
 </style>
