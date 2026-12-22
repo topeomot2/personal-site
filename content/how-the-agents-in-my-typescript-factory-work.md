@@ -1,5 +1,5 @@
 ---
-title: "How the agents in my TypeScript factory work, and why they don't run on my computer"
+title: "How the agents in TypeScript Factory work"
 date: 2026-12-22
 type: article
 summary: "How a planner, a critic, an implementer and a reviewer share the work in tx-factory, where they run, and how I decide what they may do without me."
