@@ -7,9 +7,10 @@ the checks make sure they followed the process.
 ## Start a feature
 
 1. Open a new issue with the **Spec** template, from GitHub, the `gh` CLI
-   or any coding agent (it can follow `.agents/skills/write-specs`).
+   or any coding agent (`specs/_templates/` shows the shape).
 2. Fix anything the Spec lint comment points out.
-3. Add the `approved` label. The factory takes it from there.
+3. Add the `approved` label. The factory picks it up within 5 minutes and
+   opens a pull request for you to merge.
 
 See `AGENTS.md` for how the repo works and `docs/rules/automation.md` for
 what runs on its own and how to stop it.
