@@ -1,8 +1,11 @@
 # personal-site
 
-Built by an AI software factory ([tx-factory](https://github.com/topeomot2/tx-factory)).
-Features start as spec issues; agents write the specs, tests and code, and
-the checks make sure they followed the process.
+My personal blog, live at [topeomot.com](https://topeomot.com). It is where I
+put my thoughts, my projects and my CV.
+
+Site built by [tx-factory](https://github.com/topeomot2/tx-factory), an AI
+software factory. Features start as spec issues; agents write the specs, tests
+and code, and the checks make sure they followed the process.
 
 ## Start a feature
 
@@ -14,5 +17,3 @@ the checks make sure they followed the process.
 
 See `AGENTS.md` for how the repo works and `docs/rules/automation.md` for
 what runs on its own and how to stop it.
-
-Repository: https://github.com/topeomot2/personal-site
