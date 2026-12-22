@@ -21,7 +21,7 @@
     "@astrojs/check": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
-    "@tx-factory/config": "0.1.0-next.7",
+    "@tx-factory/config": "0.2.0-next.1",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "fast-check": "catalog:",
