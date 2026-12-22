@@ -4,27 +4,56 @@
 // column beside its title, organisation, location, highlights and skill
 // tags; the education list; and each skill group with its items.
 import type { CvFrontMatter } from "@repo/contracts";
+import { Icon } from "astro-icon/components";
 import { shownMonth } from "../site/cv.ts";
+import "../styles/icon-control.css";
 
 interface Props {
   cv: CvFrontMatter;
 }
 
 const { cv } = Astro.props;
+
+// A "|" stays with the words before it, so no line starts with one.
+const headline = cv.headline.replaceAll(" |", "\u00a0|");
+
+// The link labels that have an icon; any other label is shown as text.
+const LINK_ICONS = new Map([
+  ["LinkedIn", "tabler:brand-linkedin"],
+  ["GitHub", "tabler:brand-github"],
+  ["X", "tabler:brand-x"],
+]);
+const links = cv.links.map((link) => ({
+  ...link,
+  icon: LINK_ICONS.get(link.label),
+}));
 ---
 
 <section class="cv" aria-labelledby="cv-name">
   <header class="intro">
     <h1 id="cv-name">{cv.name}</h1>
-    <p class="headline">{cv.headline}</p>
+    <p class="headline">{headline}</p>
     {cv.location && <p class="muted">{cv.location}</p>}
     <p>{cv.summary}</p>
     {
-      cv.links.length > 0 && (
+      links.length > 0 && (
         <ul class="links">
-          {cv.links.map((link) => (
+          {links.map((link) => (
             <li>
-              <a href={link.url}>{link.label}</a>
+              {link.icon === undefined ? (
+                <a href={link.url}>{link.label}</a>
+              ) : (
+                <a
+                  class="icon-control"
+                  href={link.url}
+                  aria-label={link.label}
+                >
+                  <Icon name={link.icon} aria-hidden="true" />
+                  <span class="icon-tip" aria-hidden="true">
+                    {link.label}
+                  </span>
+                </a>
+              )}
             </li>
           ))}
         </ul>
@@ -122,6 +151,7 @@ const { cv } = Astro.props;
   .headline {
     margin: 0.25rem 0 0;
     font-size: 1.15rem;
+    text-wrap: balance;
   }
 
   .links,
@@ -134,7 +164,13 @@ const { cv } = Astro.props;
   }
 
   .links {
+    align-items: center;
+    gap: 0.5rem;
     font-family: system-ui, sans-serif;
+  }
+
+  .links .icon-control {
+    width: 2.25rem;
   }
 
   .roles {
