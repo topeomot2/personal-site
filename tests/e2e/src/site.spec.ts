@@ -1105,3 +1105,518 @@ test("SITE-23: on wide screens (1280 px), the CV is alone in the main column, an
   expect(articles.width).toBeLessThan(cv.width);
   expect(Math.abs(projects.top - cv.top)).toBeLessThanOrEqual(4);
 });
+
+/** The controls of the "Share" area (SITE-25), in order, and their icons. */
+const SHARE_CONTROLS = [
+  { name: "LinkedIn", role: "link", icon: "tabler:brand-linkedin" },
+  { name: "X", role: "link", icon: "tabler:brand-x" },
+  { name: "Bluesky", role: "link", icon: "tabler:brand-bluesky" },
+  { name: "Hacker News", role: "link", icon: "tabler:brand-ycombinator" },
+  { name: "Reddit", role: "link", icon: "tabler:brand-reddit" },
+  { name: "Email", role: "link", icon: "tabler:mail" },
+  { name: "Copy link", role: "button", icon: "tabler:link" },
+  { name: "Share", role: "button", icon: "tabler:share-2" },
+] as const;
+
+const COPY_LINK_CONTROLS = SHARE_CONTROLS.slice(0, 7);
+
+/** A browser with the Web Share API, as in the SITE-12 test. */
+const mockWebShare = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "share", {
+      configurable: true,
+      writable: true,
+      value: () => Promise.resolve(),
+    });
+    Object.defineProperty(Navigator.prototype, "canShare", {
+      configurable: true,
+      writable: true,
+      value: () => true,
+    });
+  });
+};
+
+/** The "Share" area of the page. */
+const shareArea = (page: Page): Locator =>
+  page.getByRole("complementary", { name: "Share" });
+
+/** One control of the share area, by its role and exact name. */
+const shareControl = (
+  page: Page,
+  control: { name: string; role: "link" | "button" },
+): Locator =>
+  shareArea(page).getByRole(control.role, {
+    name: control.name,
+    exact: true,
+  });
+
+/** The visible controls (links and buttons) of the share area. */
+const visibleControls = (page: Page): Locator =>
+  shareArea(page).locator("a:visible, button:visible");
+
+/** Presses Tab until `target` has focus, with the mouse away. */
+const tabTo = async (page: Page, target: Locator): Promise<void> => {
+  await page.mouse.move(0, 0);
+  for (let presses = 0; presses < 80; presses++) {
+    await page.keyboard.press("Tab");
+    const focused = await target.evaluate(
+      (element) => element === document.activeElement,
+    );
+    if (focused) return;
+  }
+  throw new Error("Tab never reached the control");
+};
+
+const SHARE_PAGES = [
+  articlePath(HELLO_WORLD),
+  projectPath(TX_FACTORY),
+] as const;
+
+for (const path of SHARE_PAGES) {
+  test(`SITE-25: the share area on ${path} holds the named controls in order`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+
+    const controls = visibleControls(page);
+    await expect(controls).toHaveCount(COPY_LINK_CONTROLS.length);
+    for (const [index, control] of COPY_LINK_CONTROLS.entries()) {
+      const element = controls.nth(index);
+      await expect(element, control.name).toHaveAccessibleName(control.name);
+      await expect(shareControl(page, control)).toHaveCount(1);
+      await expect(shareControl(page, control)).toBeVisible();
+    }
+  });
+
+  test(`SITE-25: on ${path} each control shows its icon and a tooltip with its name`, async ({
+    page,
+  }) => {
+    await mockWebShare(page);
+    await page.goto(path);
+    await expect(visibleControls(page)).toHaveCount(SHARE_CONTROLS.length);
+
+    for (const control of SHARE_CONTROLS) {
+      const element = shareControl(page, control);
+      const tooltip = element.getByText(control.name, { exact: true });
+      const icons = element.locator("svg:visible");
+
+      await page.mouse.move(0, 0);
+      await page.locator("body").evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await expect(icons, control.name).toHaveCount(1);
+      await expect(icons).toHaveAttribute("data-icon", control.icon);
+      expect(
+        (await element.evaluate((e) => (e as HTMLElement).innerText)).trim(),
+        `${control.name} has no visible text`,
+      ).toBe("");
+      await expect(tooltip).toHaveCount(1);
+      await expect(tooltip).toBeHidden();
+
+      await element.hover();
+      await expect(tooltip, `${control.name} on hover`).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(tooltip, `${control.name} after hover`).toBeHidden();
+
+      await tabTo(page, element);
+      await expect(tooltip, `${control.name} on focus`).toBeVisible();
+      await expect(icons).toHaveCount(1);
+      await page.locator("body").evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await expect(tooltip, `${control.name} after blur`).toBeHidden();
+    }
+  });
+}
+
+for (const width of [1280, 375]) {
+  test(`SITE-25: all eight controls sit on one row at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await mockWebShare(page);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(articlePath(HELLO_WORLD));
+    const controls = visibleControls(page);
+    await expect(controls).toHaveCount(SHARE_CONTROLS.length);
+
+    for (const [index, control] of SHARE_CONTROLS.entries()) {
+      await expect(controls.nth(index)).toHaveAccessibleName(control.name);
+    }
+    const boxes = await controls.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { left, right, top } = element.getBoundingClientRect();
+        return { left, right, top };
+      }),
+    );
+    for (const [index, box] of boxes.entries()) {
+      const before = boxes[index - 1];
+      if (before !== undefined) {
+        expect(
+          box.left,
+          `control ${String(index)} is right of the last`,
+        ).toBeGreaterThan(before.left);
+        expect(Math.abs(box.top - before.top)).toBeLessThanOrEqual(1);
+      }
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    const scroll = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth);
+  });
+}
+
+test("SITE-25: with JavaScript off the links still show icons and tooltips", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL: baseURL ?? "",
+    javaScriptEnabled: false,
+  });
+  const page = await context.newPage();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  for (const control of SHARE_CONTROLS.slice(0, 6)) {
+    const element = shareControl(page, control);
+    await expect(element, control.name).toBeVisible();
+    await expect(element.locator("svg:visible")).toHaveAttribute(
+      "data-icon",
+      control.icon,
+    );
+  }
+  const hackerNews = shareControl(page, SHARE_CONTROLS[3]);
+  await hackerNews.hover();
+  await expect(
+    hackerNews.getByText("Hacker News", { exact: true }),
+  ).toBeVisible();
+  await context.close();
+});
+
+test("SITE-25: the page loads nothing from another host", async ({
+  page,
+  baseURL,
+}) => {
+  const origins = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      origins.add(url.origin);
+    }
+  });
+  await page.goto(articlePath(HELLO_WORLD), { waitUntil: "networkidle" });
+
+  expect([...origins]).toEqual([new URL(baseURL ?? "").origin]);
+});
+
+/** What the test drives in place of the browser's clipboard. */
+interface ClipboardMock {
+  texts: string[];
+  mode: "resolve" | "reject" | "pending";
+  pending: { resolve: () => void; reject: () => void }[];
+}
+declare global {
+  interface Window {
+    __clipboard: ClipboardMock;
+  }
+}
+
+/** Replaces `writeText` by one the test settles. */
+const mockClipboard = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    const mock: ClipboardMock = { texts: [], mode: "resolve", pending: [] };
+    window.__clipboard = mock;
+    Object.defineProperty(Clipboard.prototype, "writeText", {
+      configurable: true,
+      writable: true,
+      value: (text: string): Promise<void> => {
+        mock.texts.push(text);
+        if (mock.mode === "reject") {
+          return Promise.reject(new DOMException("denied", "NotAllowedError"));
+        }
+        if (mock.mode === "resolve") return Promise.resolve();
+        return new Promise<void>((resolve, reject) => {
+          mock.pending.push({
+            resolve,
+            reject: () => {
+              reject(new DOMException("denied", "NotAllowedError"));
+            },
+          });
+        });
+      },
+    });
+  });
+};
+
+const setClipboardMode = (
+  page: Page,
+  mode: ClipboardMock["mode"],
+): Promise<void> =>
+  page.evaluate((next) => {
+    window.__clipboard.mode = next;
+  }, mode);
+
+const settlePending = (
+  page: Page,
+  index: number,
+  outcome: "resolve" | "reject",
+): Promise<void> =>
+  page.evaluate(
+    ([at, how]) => {
+      window.__clipboard.pending[at]?.[how]();
+    },
+    [index, outcome] as const,
+  );
+
+/** The copy button, whatever it says now: the one with this exact name. */
+const copyButton = (page: Page, name: string): Locator =>
+  shareArea(page).getByRole("button", { name, exact: true });
+
+/** Checks the copy button's name, icon and tooltip, hovering it. */
+const expectCopyButton = async (
+  page: Page,
+  name: "Copy link" | "Link copied" | "Copy failed",
+  icon: "tabler:link" | "tabler:check",
+): Promise<void> => {
+  const button = copyButton(page, name);
+  await expect(button, name).toBeVisible();
+  await expect(button.locator("svg:visible")).toHaveCount(1);
+  await expect(button.locator("svg:visible")).toHaveAttribute(
+    "data-icon",
+    icon,
+  );
+  await button.hover();
+  await expect(button.getByText(name, { exact: true })).toBeVisible();
+};
+
+/** Checks that the address field shows `address`, focused and selected. */
+const expectFieldShown = async (page: Page, address: string): Promise<void> => {
+  const field = page.getByRole("textbox");
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue(address);
+  await expect(field).toBeFocused();
+  const selection = await field.evaluate((element) => {
+    const input = element as HTMLInputElement;
+    return {
+      start: input.selectionStart,
+      end: input.selectionEnd,
+      length: input.value.length,
+    };
+  });
+  expect(selection).toEqual({
+    start: 0,
+    end: selection.length,
+    length: selection.length,
+  });
+  expect(selection.length).toBe(address.length);
+};
+
+const expectNoField = async (page: Page): Promise<void> => {
+  await expect(page.getByRole("textbox")).toBeHidden();
+};
+
+const ARTICLE_ADDRESS = fullAddress(articlePath(HELLO_WORLD));
+const PROJECT_ADDRESS = fullAddress(projectPath(TX_FACTORY));
+
+test("SITE-26: a copy that worked shows the tick, then the link again after 2.5 s", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await copyButton(page, "Copy link").click();
+
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await expectNoField(page);
+  await page.clock.runFor(1500);
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await page.clock.runFor(1000);
+  await expectCopyButton(page, "Copy link", "tabler:link");
+});
+
+test("SITE-26: a second press restarts the two seconds", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await copyButton(page, "Copy link").click();
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await page.clock.runFor(1500);
+  await copyButton(page, "Link copied").click();
+  await page.clock.runFor(1500);
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await page.clock.runFor(1000);
+  await expectCopyButton(page, "Copy link", "tabler:link");
+});
+
+test("SITE-26: a refused write shows the failure and the selected address", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Clipboard.prototype, "writeText", {
+      configurable: true,
+      writable: true,
+      value: () =>
+        Promise.reject(new DOMException("denied", "NotAllowedError")),
+    });
+  });
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await copyButton(page, "Copy link").click();
+
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+  await page.clock.runFor(2500);
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+});
+
+test("SITE-26: a browser with no clipboard shows the failure and the selected address", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "clipboard", {
+      configurable: true,
+      get: () => undefined,
+    });
+  });
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await copyButton(page, "Copy link").click();
+
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+  await page.clock.runFor(2500);
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+});
+
+test("SITE-26: on a project page the copy holds the project's address", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.clock.install();
+  await page.goto(projectPath(TX_FACTORY));
+
+  await copyButton(page, "Copy link").click();
+
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    PROJECT_ADDRESS,
+  );
+});
+
+test("SITE-26: on a project page a refused write selects the project's address", async ({
+  page,
+}) => {
+  await mockClipboard(page);
+  await page.clock.install();
+  await page.goto(projectPath(TX_FACTORY));
+  await setClipboardMode(page, "reject");
+
+  await copyButton(page, "Copy link").click();
+
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, PROJECT_ADDRESS);
+});
+
+test("SITE-26: a refusal after a success is not undone by the success's reset", async ({
+  page,
+}) => {
+  await mockClipboard(page);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+
+  await copyButton(page, "Copy link").click();
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await page.clock.runFor(1000);
+  await setClipboardMode(page, "reject");
+  await copyButton(page, "Link copied").click();
+
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+  await page.clock.runFor(1500);
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+  await page.clock.runFor(1500);
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+});
+
+test("SITE-26: a success after a refusal hides the address field", async ({
+  page,
+}) => {
+  await mockClipboard(page);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+  await setClipboardMode(page, "reject");
+  await copyButton(page, "Copy link").click();
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+
+  await setClipboardMode(page, "resolve");
+  await copyButton(page, "Copy failed").click();
+
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await expectNoField(page);
+  await page.clock.runFor(2500);
+  await expectCopyButton(page, "Copy link", "tabler:link");
+  await expectNoField(page);
+});
+
+test("SITE-26: an older pending write that succeeds does not undo a newer refusal", async ({
+  page,
+}) => {
+  await mockClipboard(page);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+  await setClipboardMode(page, "pending");
+  await copyButton(page, "Copy link").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__clipboard.pending.length))
+    .toBe(1);
+  await setClipboardMode(page, "reject");
+
+  await copyButton(page, "Copy link").click();
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await settlePending(page, 0, "resolve");
+
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+  await page.clock.runFor(2500);
+  await expectCopyButton(page, "Copy failed", "tabler:link");
+  await expectFieldShown(page, ARTICLE_ADDRESS);
+});
+
+test("SITE-26: an older pending write that fails does not undo a newer success", async ({
+  page,
+}) => {
+  await mockClipboard(page);
+  await page.clock.install();
+  await page.goto(articlePath(HELLO_WORLD));
+  await setClipboardMode(page, "pending");
+  await copyButton(page, "Copy link").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__clipboard.pending.length))
+    .toBe(1);
+  await setClipboardMode(page, "resolve");
+
+  await copyButton(page, "Copy link").click();
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await settlePending(page, 0, "reject");
+
+  await expectCopyButton(page, "Link copied", "tabler:check");
+  await expectNoField(page);
+  await page.clock.runFor(2500);
+  await expectCopyButton(page, "Copy link", "tabler:link");
+});

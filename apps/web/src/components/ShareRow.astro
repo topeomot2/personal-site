@@ -1,8 +1,12 @@
 ---
 // The "Share" area of an entry page (SITE-10..12, SITE-25, SITE-26): one
-// row of icons for the six share links, "Copy link" and "Share", each
-// named by its accessible name and a tooltip. Stub: plans/issue-21.md,
-// task 1 fills it in and EntryPage uses it.
+// row of icons for the six share links, "Copy link" and "Share". Each
+// control is named by its aria-label and shows that name as a tooltip. The
+// icons are inline SVG made at build time; the tooltips are CSS only, so
+// the links need no script. The share links load nothing from the
+// services they point to: they are plain links.
+import { Icon } from "astro-icon/components";
+
 interface Props {
   /** The page's full address, as SITE-10 puts in each share address. */
   url: string;
@@ -10,6 +14,268 @@ interface Props {
   title: string;
 }
 
-const props: Props = Astro.props;
-throw new Error(`NotImplemented: ShareRow for ${props.url}`);
+const { url, title }: Props = Astro.props;
+const encodedURL = encodeURIComponent(url);
+const encodedTitle = encodeURIComponent(title);
+const shareLinks = [
+  {
+    name: "LinkedIn",
+    icon: "tabler:brand-linkedin",
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedURL}`,
+    newTab: true,
+  },
+  {
+    name: "X",
+    icon: "tabler:brand-x",
+    href: `https://x.com/intent/post?url=${encodedURL}&text=${encodedTitle}`,
+    newTab: true,
+  },
+  {
+    name: "Bluesky",
+    icon: "tabler:brand-bluesky",
+    href: `https://bsky.app/intent/compose?text=${encodedTitle}%20${encodedURL}`,
+    newTab: true,
+  },
+  {
+    name: "Hacker News",
+    icon: "tabler:brand-ycombinator",
+    href: `https://news.ycombinator.com/submitlink?u=${encodedURL}&t=${encodedTitle}`,
+    newTab: true,
+  },
+  {
+    name: "Reddit",
+    icon: "tabler:brand-reddit",
+    href: `https://www.reddit.com/submit?url=${encodedURL}&title=${encodedTitle}`,
+    newTab: true,
+  },
+  {
+    name: "Email",
+    icon: "tabler:mail",
+    href: `mailto:?subject=${encodedTitle}&body=${encodedURL}`,
+    newTab: false,
+  },
+];
 ---
+
+<aside class="share" aria-label="Share">
+  <ul>
+    {
+      shareLinks.map((link) => (
+        <li>
+          <a
+            class="control"
+            href={link.href}
+            aria-label={link.name}
+            target={link.newTab ? "_blank" : undefined}
+            rel={link.newTab ? "noopener noreferrer" : undefined}
+          >
+            <Icon name={link.icon} aria-hidden="true" />
+            <span class="tip" aria-hidden="true">
+              {link.name}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <button
+        type="button"
+        class="control"
+        aria-label="Copy link"
+        data-copy-link={url}
+        data-state="idle"
+      >
+        <Icon name="tabler:link" class="icon-link" aria-hidden="true" />
+        <Icon name="tabler:check" class="icon-check" aria-hidden="true" />
+        <span class="tip" aria-hidden="true">Copy link</span>
+      </button>
+    </li>
+    <li hidden>
+      <button
+        type="button"
+        class="control"
+        aria-label="Share"
+        data-share-title={title}
+        data-share-url={url}
+      >
+        <Icon name="tabler:share-2" aria-hidden="true" />
+        <span class="tip" aria-hidden="true">Share</span>
+      </button>
+    </li>
+  </ul>
+  <label data-copy-fallback hidden>
+    Copy this address:
+    <input type="text" value={url} readonly />
+  </label>
+</aside>
+
+<script>
+  // "Copy link" (SITE-11, SITE-26) and "Share" (SITE-12): the only parts of
+  // the share area that need JavaScript.
+  const COPIED_FOR_MS = 2000;
+
+  type CopyState = "idle" | "copied" | "failed";
+  const COPY_NAMES: Record<CopyState, string> = {
+    idle: "Copy link",
+    copied: "Link copied",
+    failed: "Copy failed",
+  };
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "button[data-copy-link]",
+  )) {
+    const fallback = button
+      .closest("aside")
+      ?.querySelector<HTMLLabelElement>("label[data-copy-fallback]");
+    const tip = button.querySelector(".tip");
+    // The one place the name, the tooltip and the icon change together.
+    const show = (state: CopyState): void => {
+      button.setAttribute("aria-label", COPY_NAMES[state]);
+      if (tip) tip.textContent = COPY_NAMES[state];
+      button.dataset["state"] = state;
+    };
+    // One reset per button, and one latest press: a second press restarts
+    // the confirmation, and only the latest press's result shows.
+    let reset: ReturnType<typeof setTimeout> | undefined;
+    let latest = 0;
+    // The browser has no clipboard or refuses to write to it: say so, and
+    // show the address selected so the visitor can copy it by hand.
+    const copyFailed = (): void => {
+      clearTimeout(reset);
+      show("failed");
+      if (fallback) {
+        fallback.hidden = false;
+        const input = fallback.querySelector("input");
+        input?.focus();
+        input?.select();
+      }
+    };
+    const copied = (): void => {
+      clearTimeout(reset);
+      show("copied");
+      if (fallback) fallback.hidden = true;
+      reset = setTimeout(() => {
+        show("idle");
+      }, COPIED_FOR_MS);
+    };
+    button.addEventListener("click", () => {
+      latest += 1;
+      const press = latest;
+      const url = button.dataset["copyLink"] ?? "";
+      let copying: Promise<void>;
+      try {
+        copying = navigator.clipboard.writeText(url);
+      } catch {
+        copyFailed();
+        return;
+      }
+      copying.then(
+        () => {
+          if (press === latest) copied();
+        },
+        () => {
+          if (press === latest) copyFailed();
+        },
+      );
+    });
+  }
+
+  if ("share" in navigator) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      "button[data-share-url]",
+    )) {
+      const item = button.closest("li");
+      if (item) item.hidden = false;
+      button.addEventListener("click", () => {
+        navigator
+          .share({
+            title: button.dataset["shareTitle"] ?? "",
+            url: button.dataset["shareUrl"] ?? "",
+          })
+          .catch(() => {
+            // The visitor closed the share menu: nothing to do.
+          });
+      });
+    }
+  }
+</script>
+
+<style>
+  .share {
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    font-family: system-ui, sans-serif;
+    font-size: 0.9rem;
+  }
+
+  .share ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0 0 1rem;
+    list-style: none;
+  }
+
+  .share [hidden] {
+    display: none;
+  }
+
+  .control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .control:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .control :global(svg) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .control :global(.icon-check),
+  .control[data-state="copied"] :global(.icon-link) {
+    display: none;
+  }
+
+  .control[data-state="copied"] :global(.icon-check) {
+    display: inline;
+  }
+
+  .tip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 0.4rem);
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.3rem;
+    background: var(--text);
+    color: var(--background);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .control:hover .tip,
+  .control:focus-visible .tip {
+    display: block;
+  }
+</style>
