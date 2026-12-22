@@ -1,6 +1,8 @@
 ---
 name: Temitope Omotunde
-headline: Senior Software Engineer | Node.js | TypeScript | AWS | React
+headline: |-
+  Senior Software & AI Engineer
+  AI agents and MCP, built on distributed systems and AWS
 location: Kitchener, ON, Canada
 summary: >-
   Senior software engineer with 8+ years of experience across the stack,
@@ -16,6 +18,8 @@ links:
     url: https://linkedin.com/in/temitope-omotunde-b0981313
   - label: GitHub
     url: https://github.com/topeomot2
+  - label: X
+    url: https://x.com/topeomot
 roles:
   - title: Senior Backend Engineer
     organisation: Wing Financial

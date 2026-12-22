@@ -8,6 +8,10 @@ links:
     url: https://github.com/ada-fixture
   - label: LinkedIn
     url: https://www.linkedin.com/in/ada-fixture
+  - label: X
+    url: https://x.com/ada-fixture
+  - label: Website
+    url: https://ada.example.org/
 # The roles are not in date order here: the site sorts them newest first.
 roles:
   - title: Senior Backend Engineer

@@ -848,6 +848,8 @@ const CV = {
   links: [
     { label: "GitHub", url: "https://github.com/ada-fixture" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/ada-fixture" },
+    { label: "X", url: "https://x.com/ada-fixture" },
+    { label: "Website", url: "https://ada.example.org/" },
   ],
   education: [
     "BSc Computer Science, Example University",
@@ -994,6 +996,36 @@ test("SITE-18: the CV section shows the name, headline, summary and links", asyn
       label,
     ).toBe(new URL(url).href);
   }
+});
+
+test("SITE-18: the CV's GitHub, LinkedIn and X links are icons with a tooltip, and any other link is text", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const section = cvSection(page);
+
+  for (const [name, icon] of [
+    ["GitHub", "tabler:brand-github"],
+    ["LinkedIn", "tabler:brand-linkedin"],
+    ["X", "tabler:brand-x"],
+  ] as const) {
+    const link = section.getByRole("link", { name, exact: true });
+    const tooltip = link.getByText(name, { exact: true });
+    await expect(link.locator("svg:visible")).toHaveAttribute(
+      "data-icon",
+      icon,
+    );
+    await expect(tooltip).toBeHidden();
+    await link.hover();
+    await expect(tooltip, `${name} on hover`).toBeVisible();
+    await page.mouse.move(0, 0);
+    await tabTo(page, link);
+    await expect(tooltip, `${name} on focus`).toBeVisible();
+  }
+
+  const website = section.getByRole("link", { name: "Website", exact: true });
+  await expect(website).toHaveText("Website");
+  await expect(website.locator("svg")).toHaveCount(0);
 });
 
 test('SITE-18: the CV section shows the roles newest first, with title, organisation, location and dates such as "Jan 2025 – Present" and "Apr 2022 – Jan 2025"', async ({
