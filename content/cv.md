@@ -1,6 +1,6 @@
 ---
 name: Temitope Omotunde
-headline: Senior Software Engineer | Node.js, TypeScript, React & AWS | Backend Architecture | Distributed Systems | AI & LLM Integration
+headline: Senior Software Engineer | Backend Architecture | Distributed Systems | AI Agents
 location: Kitchener, ON, Canada
 summary: >-
   Senior software engineer with 8+ years of experience across the stack,
