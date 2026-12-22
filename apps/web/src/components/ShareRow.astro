@@ -1,0 +1,15 @@
+---
+// The "Share" area of an entry page (SITE-10..12, SITE-25, SITE-26): one
+// row of icons for the six share links, "Copy link" and "Share", each
+// named by its accessible name and a tooltip. Stub: plans/issue-21.md,
+// task 1 fills it in and EntryPage uses it.
+interface Props {
+  /** The page's full address, as SITE-10 puts in each share address. */
+  url: string;
+  /** The entry's title, as SITE-10 puts in each share address. */
+  title: string;
+}
+
+const props: Props = Astro.props;
+throw new Error(`NotImplemented: ShareRow for ${props.url}`);
+---
