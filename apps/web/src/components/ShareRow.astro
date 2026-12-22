@@ -218,6 +218,11 @@ const shareLinks = [
     list-style: none;
   }
 
+  .share li {
+    flex: 0 1 2.25rem;
+    min-width: 24px;
+  }
+
   .share [hidden] {
     display: none;
   }
@@ -228,8 +233,8 @@ const shareLinks = [
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 100%;
+    aspect-ratio: 1;
     padding: 0;
     border: 1px solid var(--rule);
     border-radius: 0.4rem;

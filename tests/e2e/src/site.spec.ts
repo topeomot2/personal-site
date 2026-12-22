@@ -1229,13 +1229,15 @@ for (const path of SHARE_PAGES) {
   });
 }
 
-for (const width of [1280, 375]) {
-  test(`SITE-25: all eight controls sit on one row at ${String(width)} px`, async ({
+for (const [path, width] of SHARE_PAGES.flatMap((p) =>
+  [1280, 375, 320].map((w) => [p, w] as const),
+)) {
+  test(`SITE-25: all eight controls sit on one row on ${path} at ${String(width)} px`, async ({
     page,
   }) => {
     await mockWebShare(page);
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(articlePath(HELLO_WORLD));
+    await page.goto(path);
     const controls = visibleControls(page);
     await expect(controls).toHaveCount(SHARE_CONTROLS.length);
 
@@ -1244,11 +1246,14 @@ for (const width of [1280, 375]) {
     }
     const boxes = await controls.evaluateAll((elements) =>
       elements.map((element) => {
-        const { left, right, top } = element.getBoundingClientRect();
-        return { left, right, top };
+        const { left, right, top, width, height } =
+          element.getBoundingClientRect();
+        return { left, right, top, width, height };
       }),
     );
     for (const [index, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeGreaterThanOrEqual(24);
       const before = boxes[index - 1];
       if (before !== undefined) {
         expect(
