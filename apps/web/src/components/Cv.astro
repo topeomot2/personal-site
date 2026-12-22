@@ -14,6 +14,9 @@ interface Props {
 
 const { cv } = Astro.props;
 
+// A "|" stays with the words before it, so no line starts with one.
+const headline = cv.headline.replaceAll(" |", "\u00a0|");
+
 // The link labels that have an icon; any other label is shown as text.
 const LINK_ICONS = new Map([
   ["LinkedIn", "tabler:brand-linkedin"],
@@ -29,7 +32,7 @@ const links = cv.links.map((link) => ({
 <section class="cv" aria-labelledby="cv-name">
   <header class="intro">
     <h1 id="cv-name">{cv.name}</h1>
-    <p class="headline">{cv.headline}</p>
+    <p class="headline">{headline}</p>
     {cv.location && <p class="muted">{cv.location}</p>}
     <p>{cv.summary}</p>
     {
@@ -147,13 +150,8 @@ const links = cv.links.map((link) => ({
 
   .headline {
     margin: 0.25rem 0 0;
-    white-space: pre-line;
-  }
-
-  /* A headline can have two lines in cv.md: the job title, then the focus. */
-  .headline::first-line {
     font-size: 1.15rem;
-    font-weight: 600;
+    text-wrap: balance;
   }
 
   .links,

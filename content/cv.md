@@ -1,8 +1,6 @@
 ---
 name: Temitope Omotunde
-headline: |-
-  Senior Software & AI Engineer
-  AI agents and MCP, built on distributed systems and AWS
+headline: Senior Software Engineer | Node.js, TypeScript, React & AWS | Backend Architecture | Distributed Systems | AI & LLM Integration
 location: Kitchener, ON, Canada
 summary: >-
   Senior software engineer with 8+ years of experience across the stack,
